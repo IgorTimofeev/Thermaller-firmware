@@ -46,8 +46,10 @@ namespace pizda {
 		const auto y2 = bounds.getY2();
 		const auto center = bounds.getCenter();
 
+		std::array<char, 8> text;
+
 		// Fetching latest MLX frame. Since rendering might take a while, it would be nice to copy it
-		std::array<int16_t, th.MLX.frame.size()> frame {};
+		std::array<int16_t, th.MLX.frame.size()> frame;
 
 		// Fetching histogram data
 		int16_t histogramMin = 0;
@@ -260,8 +262,6 @@ namespace pizda {
 			renderCross(center, &Theme::fg1);
 
 			// Text
-			std::array<char, 8> text {};
-
 			std::snprintf(
 				text.data(),
 				text.size(),
@@ -325,7 +325,6 @@ namespace pizda {
 
 				// Texts
 				const auto textY = histogramY - histogramTextMargin - _font->getLineHeight(_fontScale);
-				std::array<char, 8> text {};
 
 				// Left
 				std::snprintf(text.data(), text.size(), "%.1f", static_cast<float>(histogramMin) / 10.f);
@@ -411,7 +410,6 @@ namespace pizda {
 				// Voltage
 				const auto batteryVoltageMV = th.battery.getVoltageMV();
 
-				std::array<char, 8> text {};
 				std::snprintf(text.data(), text.size(), "%d.%dV", static_cast<uint16_t>(batteryVoltageMV / 1'000), static_cast<uint16_t>(batteryVoltageMV % 1'000 / 100));
 
 				renderer->putText(
@@ -426,20 +424,15 @@ namespace pizda {
 			}
 
 			// Rendering FPS
-			{
-				std::array<char, 6> text {};
+			std::snprintf(text.data(), text.size(), "%d", th.FPS);
 
-				// Left
-				std::snprintf(text.data(), text.size(), "%d", th.FPS);
-
-				renderer->putText(
-					Point(10, 10),
-					&Theme::fontSmall,
-					5,
-					&Theme::yellow,
-					text.data()
-				);
-			}
+			renderer->putText(
+				Point(10, 10),
+				&Theme::fontSmall,
+				5,
+				&Theme::yellow,
+				text.data()
+			);
 		}
 	}
 
