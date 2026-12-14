@@ -57,6 +57,11 @@ namespace pizda {
 
 			Application application {};
 			ThermalView thermalView {};
+
+			constexpr static uint32_t FPSIntervalUs = 500'000;
+			int64_t FPSTimeUs = 0;
+			uint32_t FPSSum = 0;
+			size_t FPSCount = 0;
 			uint8_t FPS = 0;
 
 			void setRoute(const MenuRoute route);

@@ -161,7 +161,20 @@ namespace pizda {
 			application.updateLayout();
 			application.render();
 
-			FPS = 1'000'000 / (esp_timer_get_time() - timeUs);
+			const auto newTimeUs = esp_timer_get_time();
+
+			// FPS
+			const auto newFPS = 1'000'000 / (newTimeUs - timeUs);
+			FPSSum += newFPS;
+			FPSCount++;
+
+			if (newTimeUs >= FPSTimeUs) {
+				FPS = FPSSum / FPSCount;
+
+				FPSSum = 0;
+				FPSCount = 0;
+				FPSTimeUs = newTimeUs + FPSIntervalUs;
+			}
 
 			vTaskDelay(1);
 		}
