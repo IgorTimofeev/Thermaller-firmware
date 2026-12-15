@@ -57,6 +57,7 @@ namespace pizda {
 
 			Application application {};
 			ThermalView thermalView {};
+			Menu* menu = nullptr;
 
 			constexpr static uint32_t FPSIntervalUs = 500'000;
 			int64_t FPSTimeUs = 0;
@@ -78,7 +79,6 @@ namespace pizda {
 
 			Thermaller() = default;
 
-			Menu* _menu = nullptr;
 			SizeAnimation _menuAnimation {};
 
 			int64_t _batteryTickTime = 0;

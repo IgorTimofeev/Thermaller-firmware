@@ -32,5 +32,5 @@ namespace pizda {
 			PaletteMenuItem arcticItem { "Arctic", ThermalPalette::arctic };
 			PaletteMenuItem blackHotItem { "Black hot", ThermalPalette::whiteHot };
 			PaletteMenuItem whiteHotItem { "White hot", ThermalPalette::blackHot };
-			RouteMenuItem backItem { "Back", MenuRoute::UI };
+			RouteMenuItem backItem { "Back", MenuRoute::personalization };
 	};}

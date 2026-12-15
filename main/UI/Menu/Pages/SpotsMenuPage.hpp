@@ -37,5 +37,8 @@ namespace pizda {
 			SpotMaxMenuItem maxItem {};
 			SpotManualMenuItem manualItem {};
 			RouteMenuItem backItem { "Back", MenuRoute::main };
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};
 }

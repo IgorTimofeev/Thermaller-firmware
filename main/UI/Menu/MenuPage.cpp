@@ -51,6 +51,14 @@ namespace pizda {
 		setSelectedIndex(0);
 	}
 
+	void MenuPage::onSelectionChanged() {
+		Selector::onSelectionChanged();
+
+		if (_lastSelectedIndex) {
+			*_lastSelectedIndex = getSelectedIndex();
+		}
+	}
+
 	void MenuPage::onEventBeforeChildren(Event* event) {
 		Selector::onEventBeforeChildren(event);
 
@@ -85,5 +93,11 @@ namespace pizda {
 		// }
 
 		joystickEvent->setHandled(true);
+	}
+
+	void MenuPage::setupWidthSelectedIndex(uint8_t* lastSelectedIndex) {
+		_lastSelectedIndex = lastSelectedIndex;
+
+		setSelectedIndex(*_lastSelectedIndex);
 	}
 }

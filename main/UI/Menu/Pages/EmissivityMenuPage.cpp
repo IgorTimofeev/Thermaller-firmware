@@ -1,4 +1,4 @@
-#include "UI/Menu/EmissivityMenuPage.hpp"
+#include "UI/Menu/Pages/EmissivityMenuPage.hpp"
 #include "Resources/Sounds.hpp"
 #include "Thermaller.hpp"
 
@@ -9,7 +9,7 @@ namespace pizda {
 		setMax(100);
 		setSmallStep(1);
 		setBigStep(5);
-		setValue(Thermaller::getInstance().settings.sensor.emissivityPercent);
+		setValue(Thermaller::getInstance().settings.emissivityPercent);
 	}
 
 	void EmissivityMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -19,7 +19,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.emissivityPercent = getValue();
+		th.settings.emissivityPercent = getValue();
 		th.settings.writeLater();
 	}
 
@@ -32,11 +32,11 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.emissivityPercent = _emissivity;
+		th.settings.emissivityPercent = _emissivity;
 		th.settings.writeLater();
 
 		const auto menuPage = dynamic_cast<EmissivityMenuPage*>(getSelector());
-		menuPage->emissivityItem.setValue(th.settings.sensor.emissivityPercent);
+		menuPage->emissivityItem.setValue(th.settings.emissivityPercent);
 
 		th.audioPlayer.play(&resources::sounds::feedback);
 
@@ -46,7 +46,7 @@ namespace pizda {
 	void EmissivityPresetMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
 		MenuItem::onRender(renderer, bounds);
 
-		if (Thermaller::getInstance().settings.sensor.emissivityPercent == _emissivity)
+		if (Thermaller::getInstance().settings.emissivityPercent == _emissivity)
 			renderRightCircle(renderer, bounds, &Theme::green);
 	}
 
@@ -60,6 +60,8 @@ namespace pizda {
 			&backItem
 		});
 
-		setSelectedIndex(0);
+		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
+
+	uint8_t EmissivityMenuPage::_lastSelectedIndex = 0;
 }

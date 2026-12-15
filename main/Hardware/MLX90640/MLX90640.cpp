@@ -55,26 +55,26 @@ namespace pizda {
 
 		uint8_t refreshRateValue;
 
-		switch (th.settings.sensor.sampleRate) {
-			case SettingsSampleRate::hz0_5:
+		switch (th.settings.sensorSampleRate) {
+			case SettingsSensorSampleRate::hz0_5:
 				refreshRateValue = MLX90640_REFRESH_RATE_0_5_HZ;
 				break;
-			case SettingsSampleRate::hz1:
+			case SettingsSensorSampleRate::hz1:
 				refreshRateValue = MLX90640_REFRESH_RATE_1_HZ;
 				break;
-			case SettingsSampleRate::hz2:
+			case SettingsSensorSampleRate::hz2:
 				refreshRateValue = MLX90640_REFRESH_RATE_2_HZ;
 				break;
-			case SettingsSampleRate::hz4:
+			case SettingsSensorSampleRate::hz4:
 				refreshRateValue = MLX90640_REFRESH_RATE_4_HZ;
 				break;
-			case SettingsSampleRate::hz8:
+			case SettingsSensorSampleRate::hz8:
 				refreshRateValue = MLX90640_REFRESH_RATE_8_HZ;
 				break;
-			case SettingsSampleRate::hz16:
+			case SettingsSensorSampleRate::hz16:
 				refreshRateValue = MLX90640_REFRESH_RATE_16_HZ;
 				break;
-			case SettingsSampleRate::hz32:
+			case SettingsSensorSampleRate::hz32:
 				refreshRateValue = MLX90640_REFRESH_RATE_32_HZ;
 				break;
 			default:
@@ -96,11 +96,11 @@ namespace pizda {
 		// internal sensor temperature (which will be higher, ofc) and subtract ~5-12 degrees from it
 		float tr;
 
-		if (th.settings.sensor.reflectedTemperatureAuto) {
+		if (th.settings.reflectedTemperatureAuto) {
 			tr = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
 		}
 		else {
-			tr = th.settings.sensor.reflectedTemperatureValue;
+			tr = th.settings.reflectedTemperatureValue;
 		}
 
 		// Computing temperatures from raw frame data
@@ -109,7 +109,7 @@ namespace pizda {
 		MLX90640_CalculateTo(
 			_frameData,
 			&_params,
-			static_cast<float>(th.settings.sensor.emissivityPercent) / 100.f,
+			static_cast<float>(th.settings.emissivityPercent) / 100.f,
 			tr,
 			frame.data()
 		);

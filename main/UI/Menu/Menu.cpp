@@ -10,14 +10,17 @@
 #include "UI/Menu/MenuRoute.hpp"
 #include "UI/Menu/MenuItem.hpp"
 
-#include "UI/Menu/MainMenuPage.hpp"
-#include "UI/Menu/HistogramMenuPage.hpp"
-#include "UI/Menu/EmissivityMenuPage.hpp"
-#include "UI/Menu/SensorMenuPage.hpp"
-#include "UI/Menu/ReflectedTemperatureSensorMenuPage.hpp"
-#include "UI/Menu/UIMenuPage.hpp"
-#include "UI/Menu/PaletteMenuPage.hpp"
-#include "UI/Menu/SpotsMenuPage.hpp"
+#include "UI/Menu/Pages/MainMenuPage.hpp"
+#include "UI/Menu/Pages/HistogramMenuPage.hpp"
+#include "UI/Menu/Pages/EmissivityMenuPage.hpp"
+#include "UI/Menu/Pages/SensorMenuPage.hpp"
+#include "UI/Menu/Pages/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/Pages/PersonalizationMenuPage.hpp"
+#include "UI/Menu/Pages/PaletteMenuPage.hpp"
+#include "UI/Menu/Pages/SpotsMenuPage.hpp"
+#include "UI/Menu/Pages/EnvironmentalMenuPage.hpp"
+#include "UI/Menu/Pages/MeasurementMenuPage.hpp"
+#include "UI/Menu/Pages/MeasurementBoundsMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -36,6 +39,10 @@ namespace pizda {
 	Menu::~Menu() {
 		if (_menuPage)
 			delete _menuPage;
+	}
+
+	MenuRoute Menu::getRoute() const {
+		return _route;
 	}
 
 	void Menu::setRoute(const MenuRoute route) {
@@ -62,8 +69,8 @@ namespace pizda {
 				setPage(new ReflectedTemperatureSensorMenuPage());
 				break;
 			}
-			case MenuRoute::UI: {
-				setPage(new UIMenuPage());
+			case MenuRoute::personalization: {
+				setPage(new PersonalizationMenuPage());
 				break;
 			}
 			case MenuRoute::palette: {
@@ -72,6 +79,18 @@ namespace pizda {
 			}
 			case MenuRoute::spots: {
 				setPage(new SpotsMenuPage());
+				break;
+			}
+			case MenuRoute::environmental: {
+				setPage(new EnvironmentalMenuPage());
+				break;
+			}
+			case MenuRoute::measurement: {
+				setPage(new MeasurementMenuPage());
+				break;
+			}
+			case MenuRoute::measurementBounds: {
+				setPage(new MeasurementBoundsMenuPage());
 				break;
 			}
 			default: break;

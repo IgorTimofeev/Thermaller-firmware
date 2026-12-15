@@ -1,11 +1,11 @@
-#include "UI/Menu/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/Pages/ReflectedTemperatureSensorMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
 namespace pizda {
 	AutoReflectedTemperatureSensorMenuItem::AutoReflectedTemperatureSensorMenuItem() {
 		setText("Automatic");
-		setValue(Thermaller::getInstance().settings.sensor.reflectedTemperatureAuto);
+		setValue(Thermaller::getInstance().settings.reflectedTemperatureAuto);
 	}
 
 	void AutoReflectedTemperatureSensorMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -15,7 +15,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.reflectedTemperatureAuto = getValue();
+		th.settings.reflectedTemperatureAuto = getValue();
 		th.settings.writeLater();
 	}
 
@@ -26,7 +26,7 @@ namespace pizda {
 		setBigStep(10);
 
 		setText("Exact value");
-		setValue(Thermaller::getInstance().settings.sensor.reflectedTemperatureValue);
+		setValue(Thermaller::getInstance().settings.reflectedTemperatureValue);
 	}
 
 	void ValueReflectedTemperatureSensorMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -36,17 +36,19 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.reflectedTemperatureValue = getValue();
+		th.settings.reflectedTemperatureValue = getValue();
 		th.settings.writeLater();
 	}
 
-	ReflectedTemperatureSensorMenuPage::ReflectedTemperatureSensorMenuPage() : MenuPage("Ambient temperature") {
+	ReflectedTemperatureSensorMenuPage::ReflectedTemperatureSensorMenuPage() : MenuPage("Reflected temperature") {
 		addItems({
 			&autoItem,
 			&valueItem,
 			&backItem
 		});
 
-		setSelectedIndex(0);
+		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
+
+	uint8_t ReflectedTemperatureSensorMenuPage::_lastSelectedIndex = 0;
 }

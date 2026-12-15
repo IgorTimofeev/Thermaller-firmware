@@ -11,7 +11,10 @@ namespace pizda {
 			void addItems(const std::initializer_list<MenuItem*>& items);
 
 		protected:
+			void onSelectionChanged() override;
 			void onEventBeforeChildren(Event* event) override;
+
+			void setupWidthSelectedIndex(uint8_t* lastSelectedIndex);
 
 		private:
 			// ScrollView _scrollView {};
@@ -21,5 +24,7 @@ namespace pizda {
 			TextView _title {};
 
 			StackLayout _itemRows {};
+
+			uint8_t* _lastSelectedIndex = nullptr;
 	};
 }

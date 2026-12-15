@@ -38,5 +38,8 @@ namespace pizda {
 			EmissivityPresetMenuItem glossyItem { "Semi-reflective", 45 };
 			EmissivityPresetMenuItem reflectiveItem { "Reflective", 10 };
 			RouteMenuItem backItem { "Back", MenuRoute::sensor };
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};
 }

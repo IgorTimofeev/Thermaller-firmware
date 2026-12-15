@@ -1,11 +1,10 @@
-#include "UI/Menu/HistogramMenuPage.hpp"
-
+#include "UI/Menu/Pages/HistogramMenuPage.hpp"
 #include "Thermaller.hpp"
 
 namespace pizda {
 	HistogramVisibleMenuItem::HistogramVisibleMenuItem() {
 		setText("Visible");
-		setValue(Thermaller::getInstance().settings.sensor.histogram.visible);
+		setValue(Thermaller::getInstance().settings.histogram.visible);
 	}
 
 	void HistogramVisibleMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -15,13 +14,13 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.histogram.visible = getValue();
+		th.settings.histogram.visible = getValue();
 		th.settings.writeLater();
 	}
 
 	HistogramAutoMenuItem::HistogramAutoMenuItem() {
 		setText("Auto-range");
-		setValue(Thermaller::getInstance().settings.sensor.histogram.rangeAuto);
+		setValue(Thermaller::getInstance().settings.histogram.rangeAuto);
 	}
 
 	void HistogramAutoMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -31,7 +30,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.histogram.rangeAuto = getValue();
+		th.settings.histogram.rangeAuto = getValue();
 		th.settings.writeLater();
 	}
 
@@ -44,7 +43,7 @@ namespace pizda {
 
 	MinHistogramMenuItem::MinHistogramMenuItem() {
 		setText("Range min");
-		setValue(Thermaller::getInstance().settings.sensor.histogram.rangeMin);
+		setValue(Thermaller::getInstance().settings.histogram.rangeMin);
 	}
 
 	void MinHistogramMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -54,13 +53,13 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.histogram.rangeMin = std::min<int32_t>(getValue(), th.settings.sensor.histogram.rangeMax - 1);
+		th.settings.histogram.rangeMin = std::min<int32_t>(getValue(), th.settings.histogram.rangeMax - 1);
 		th.settings.writeLater();
 	}
 
 	MaxHistogramMenuItem::MaxHistogramMenuItem() {
 		setText("Range max");
-		setValue(Thermaller::getInstance().settings.sensor.histogram.rangeMax);
+		setValue(Thermaller::getInstance().settings.histogram.rangeMax);
 	}
 
 	void MaxHistogramMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -70,7 +69,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sensor.histogram.rangeMax = std::max<int32_t>(getValue(), th.settings.sensor.histogram.rangeMin + 1);
+		th.settings.histogram.rangeMax = std::max<int32_t>(getValue(), th.settings.histogram.rangeMin + 1);
 		th.settings.writeLater();
 	}
 
@@ -83,6 +82,8 @@ namespace pizda {
 			&backItem
 		});
 
-		setSelectedIndex(0);
+		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
+
+	uint8_t HistogramMenuPage::_lastSelectedIndex = 0;
 }

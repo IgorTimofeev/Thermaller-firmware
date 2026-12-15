@@ -12,6 +12,7 @@ namespace pizda {
 			Menu();
 			~Menu() override;
 
+			MenuRoute getRoute() const;
 			void setRoute(const MenuRoute route);
 
 		private:

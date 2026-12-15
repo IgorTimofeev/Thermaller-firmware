@@ -25,24 +25,17 @@ namespace pizda {
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
-	class InterpolationMenuItem : public BoolMenuItem {
+	class PersonalizationMenuPage : public MenuPage {
 		public:
-			InterpolationMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-	};
-
-	class UIMenuPage : public MenuPage {
-		public:
-			UIMenuPage();
+			PersonalizationMenuPage();
 
 			RouteMenuItem paletteItem { "Palette", MenuRoute::palette };
-			RouteMenuItem histogramItem { "Histogram", MenuRoute::histogram };
-			RouteMenuItem spotsItem { "Spots", MenuRoute::spots };
 			TemperatureUnitMenuItem temperatureUnitItem {};
 			FPSMenuItem FPSItem {};
-			InterpolationMenuItem interpolationItem {};
 
 			RouteMenuItem backItem { "Back", MenuRoute::main };
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};
 }

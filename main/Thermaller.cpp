@@ -182,9 +182,9 @@ namespace pizda {
 
 	void Thermaller::setRoute(const MenuRoute route) {
 		if (route == MenuRoute::none) {
-			if (_menu) {
+			if (menu) {
 				// Animation
-				_menuAnimation.setTarget(_menu);
+				_menuAnimation.setTarget(menu);
 				_menuAnimation.stop();
 
 				_menuAnimation.setFrom({ application.getSize().getWidth(), Size::computed });
@@ -195,26 +195,26 @@ namespace pizda {
 					if (state != AnimationState::completed)
 						return;
 
-					application -= _menu;
-					delete _menu;
-					_menu = nullptr;
+					application -= menu;
+					delete menu;
+					menu = nullptr;
 				});
 
 				_menuAnimation.start();
 			}
 		}
 		else {
-			const auto menuDoesntExist = _menu == nullptr;
+			const auto menuDoesntExist = menu == nullptr;
 
 			if (menuDoesntExist) {
-				_menu = new Menu();
-				application += _menu;
+				menu = new Menu();
+				application += menu;
 			}
 
-			_menu->setRoute(route);
+			menu->setRoute(route);
 
 			// Animation
-			_menuAnimation.setTarget(_menu);
+			_menuAnimation.setTarget(menu);
 			_menuAnimation.stop();
 
 			_menuAnimation.setFrom({ application.getSize().getWidth(), menuDoesntExist ? static_cast<uint16_t>(0) : Size::computed });

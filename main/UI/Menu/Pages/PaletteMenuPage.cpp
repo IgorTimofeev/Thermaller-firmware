@@ -1,4 +1,6 @@
-#include "UI/Menu/PaletteMenuPage.hpp"
+#include "UI/Menu/Pages/PaletteMenuPage.hpp"
+
+#include <utility>
 
 #include "Thermaller.hpp"
 
@@ -17,7 +19,7 @@ namespace pizda {
 
 		auto& th = Thermaller::getInstance();
 
-		th.settings.UI.palette = _palette;
+		th.settings.palette = _palette;
 		th.settings.writeLater();
 
 		invalidate();
@@ -26,7 +28,7 @@ namespace pizda {
 	void PaletteMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
 		MenuItem::onRender(renderer, bounds);
 
-		if (Thermaller::getInstance().settings.UI.palette == _palette) {
+		if (Thermaller::getInstance().settings.palette == _palette) {
 			renderRightCircle(renderer, bounds, &Theme::green);
 		}
 	}
@@ -41,6 +43,6 @@ namespace pizda {
 			&backItem
 		});
 
-		setSelectedIndex(0);
+		setSelectedIndex(std::to_underlying(Thermaller::getInstance().settings.palette));
 	}
 }

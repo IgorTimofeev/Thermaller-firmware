@@ -1,11 +1,11 @@
-#include "UI/Menu/SpotsMenuPage.hpp"
+#include "UI/Menu/Pages/SpotsMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
 namespace pizda {
 	SpotMinMenuItem::SpotMinMenuItem() {
-		setText("Minimum");
-		setValue(Thermaller::getInstance().settings.UI.spots.min);
+		setText("Cold");
+		setValue(Thermaller::getInstance().settings.spots.min);
 	}
 
 	void SpotMinMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -15,13 +15,13 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.UI.spots.min = getValue();
+		th.settings.spots.min = getValue();
 		th.settings.writeLater();
 	}
 
 	SpotMaxMenuItem::SpotMaxMenuItem() {
-		setText("Maximum");
-		setValue(Thermaller::getInstance().settings.UI.spots.max);
+		setText("Hot");
+		setValue(Thermaller::getInstance().settings.spots.max);
 	}
 
 	void SpotMaxMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -31,13 +31,13 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.UI.spots.max = getValue();
+		th.settings.spots.max = getValue();
 		th.settings.writeLater();
 	}
 
 	SpotManualMenuItem::SpotManualMenuItem() {
 		setText("Manual");
-		setValue(Thermaller::getInstance().settings.UI.spots.manual);
+		setValue(Thermaller::getInstance().settings.spots.manual);
 	}
 
 	void SpotManualMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -47,7 +47,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.UI.spots.manual = getValue();
+		th.settings.spots.manual = getValue();
 		th.settings.writeLater();
 	}
 
@@ -59,6 +59,8 @@ namespace pizda {
 			&backItem
 		});
 
-		setSelectedIndex(0);
+		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
+
+	uint8_t SpotsMenuPage::_lastSelectedIndex = 0;
 }

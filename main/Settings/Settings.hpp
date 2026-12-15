@@ -4,12 +4,14 @@
 
 #include <NVSSettings.hpp>
 
+#include "Hardware/MLX90640/MLX90640.hpp"
+
 #include "UI/ThermalView.hpp"
 
 namespace pizda {
 	using namespace YOBA;
 
-	enum class SettingsSampleRate : uint8_t {
+	enum class SettingsSensorSampleRate : uint8_t {
 		hz0_5,
 		hz1,
 		hz2,
@@ -38,9 +40,22 @@ namespace pizda {
 			int16_t rangeMax = 0;
 	};
 	
-	class SettingsSensor {
+	class SettingsUISpots {
 		public:
-			SettingsSampleRate sampleRate = SettingsSampleRate::hz32;
+			bool min = true;
+			bool max = true;
+			bool manual = true;
+	};
+
+	class SettingsUIMeasurementBounds {
+		public:
+			uint8_t horizontal = 0;
+			uint8_t vertical = 0;
+	};
+	
+	class Settings : public NVSSettings {
+		public:
+			SettingsSensorSampleRate sensorSampleRate = SettingsSensorSampleRate::hz32;
 
 			bool reflectedTemperatureAuto = false;
 			int16_t reflectedTemperatureValue = 0;
@@ -50,27 +65,12 @@ namespace pizda {
 			bool interpolation = false;
 			
 			SettingsSensorHistogram histogram {};
-	};
-	
-	class SettingsUISpots {
-		public:
-			bool min = true;
-			bool max = true;
-			bool manual = true;
-	};
-	
-	class SettingsUI {
-		public:
+			
 			SettingsUISpots spots {};
 			ThermalPalette palette = ThermalPalette::hunting;
+			SettingsUIMeasurementBounds measurementBounds {};
 			SettingsTemperatureUnit temperatureUnit = SettingsTemperatureUnit::celsius;
 			bool FPSCounter = false;
-	};
-	
-	class Settings : public NVSSettings {
-		public:
-			SettingsSensor sensor {};
-			SettingsUI UI {};
 
 		protected:
 			const char* getNamespace() override {
@@ -79,76 +79,84 @@ namespace pizda {
 
 			void onRead(const NVSStream& stream) override {
 				// Sensor
-				sensor.sampleRate = stream.readEnum<SettingsSampleRate>(_sensorSampleRate, SettingsSampleRate::hz32);
+				sensorSampleRate = stream.readEnum<SettingsSensorSampleRate>(_sensorSampleRate, SettingsSensorSampleRate::hz32);
 
-				sensor.reflectedTemperatureAuto = stream.readBool(_sensorReflectedTemperatureAuto, true);
-				sensor.reflectedTemperatureValue = stream.readInt16(_sensorReflectedTemperatureValue, 26);
+				reflectedTemperatureAuto = stream.readBool(_reflectedTemperatureAuto, true);
+				reflectedTemperatureValue = stream.readInt16(_reflectedTemperatureValue, 26);
 
-				sensor.emissivityPercent = stream.readUint8(_sensorEmissivityPercent, 95);
+				emissivityPercent = stream.readUint8(_emissivityPercent, 95);
 								
-				sensor.histogram.rangeAuto = stream.readBool(_sensorHistogramRangeAuto, true);
-				sensor.histogram.rangeMin = stream.readInt16(_sensorHistogramRangeMin, 22);
-				sensor.histogram.rangeMax = stream.readInt16(_sensorHistogramRangeMax, 37);
+				histogram.rangeAuto = stream.readBool(_histogramRangeAuto, true);
+				histogram.rangeMin = stream.readInt16(_histogramRangeMin, 22);
+				histogram.rangeMax = stream.readInt16(_histogramRangeMax, 37);
 
-				sensor.interpolation = stream.readBool(_sensorInterpolation, false);
+				interpolation = stream.readBool(_interpolation, false);
 				
 				// UI
-				UI.spots.min = stream.readBool(_UISpotsMin, true);
-				UI.spots.max = stream.readBool(_UISpotsMax, true);
-				UI.spots.manual = stream.readBool(_UISpotsManual, true);
+				spots.min = stream.readBool(_spotsMin, true);
+				spots.max = stream.readBool(_spotsMax, true);
+				spots.manual = stream.readBool(_spotsManual, true);
 
-				UI.FPSCounter = stream.readBool(_UIFPSCounter, false);
-				UI.temperatureUnit = stream.readEnum<SettingsTemperatureUnit>(_UITemperatureUnit, SettingsTemperatureUnit::celsius);
-				UI.palette = stream.readEnum<ThermalPalette>(_UIPalette, ThermalPalette::hunting);
+				measurementBounds.horizontal = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 5 / 10);
+				measurementBounds.vertical = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 6 / 10);
+
+				FPSCounter = stream.readBool(_FPSCounter, false);
+				temperatureUnit = stream.readEnum<SettingsTemperatureUnit>(_temperatureUnit, SettingsTemperatureUnit::celsius);
+				palette = stream.readEnum<ThermalPalette>(_palette, ThermalPalette::hunting);
 			}
 
 			void onWrite(const NVSStream& stream) override {
 				// Sensor
-				stream.writeEnum<SettingsSampleRate>(_sensorSampleRate, sensor.sampleRate);
+				stream.writeEnum<SettingsSensorSampleRate>(_sensorSampleRate, sensorSampleRate);
 
-				stream.writeBool(_sensorReflectedTemperatureAuto, sensor.reflectedTemperatureAuto);
-				stream.writeInt16(_sensorReflectedTemperatureValue, sensor.reflectedTemperatureValue);
+				stream.writeBool(_reflectedTemperatureAuto, reflectedTemperatureAuto);
+				stream.writeInt16(_reflectedTemperatureValue, reflectedTemperatureValue);
 
-				stream.writeUint8(_sensorEmissivityPercent, sensor.emissivityPercent);
+				stream.writeUint8(_emissivityPercent, emissivityPercent);
 
-				stream.writeBool(_sensorHistogramRangeAuto, sensor.histogram.rangeAuto);
-				stream.writeInt16(_sensorHistogramRangeMin, sensor.histogram.rangeMin);
-				stream.writeInt16(_sensorHistogramRangeMax, sensor.histogram.rangeMax);
-				
-				stream.writeBool(_sensorInterpolation, sensor.interpolation);
+				stream.writeBool(_histogramRangeAuto, histogram.rangeAuto);
+				stream.writeInt16(_histogramRangeMin, histogram.rangeMin);
+				stream.writeInt16(_histogramRangeMax, histogram.rangeMax);
+
+				stream.writeBool(_interpolation, interpolation);
 
 				// UI
-				stream.writeBool(_UISpotsMin, UI.spots.min);
-				stream.writeBool(_UISpotsMax, UI.spots.max);
-				stream.writeBool(_UISpotsManual, UI.spots.manual);
+				stream.writeBool(_spotsMin, spots.min);
+				stream.writeBool(_spotsMax, spots.max);
+				stream.writeBool(_spotsManual, spots.manual);
 
-				stream.writeBool(_UIFPSCounter, UI.FPSCounter);
-				stream.writeEnum<SettingsTemperatureUnit>(_UITemperatureUnit, UI.temperatureUnit);
-				stream.writeEnum<ThermalPalette>(_UIPalette, UI.palette);
+				stream.writeUint8(_measurementBoundsHorizontal, measurementBounds.horizontal);
+				stream.writeUint8(_measurementBoundsVertical, measurementBounds.vertical);
+
+				stream.writeBool(_FPSCounter, FPSCounter);
+				stream.writeEnum<SettingsTemperatureUnit>(_temperatureUnit, temperatureUnit);
+				stream.writeEnum<ThermalPalette>(_palette, palette);
 			}
 
 		private:
 			constexpr static auto _sensorSampleRate = "ssr";
 
-			constexpr static auto _sensorReflectedTemperatureAuto = "sta";
-			constexpr static auto _sensorReflectedTemperatureValue = "stv";
+			constexpr static auto _reflectedTemperatureAuto = "rta";
+			constexpr static auto _reflectedTemperatureValue = "rtv";
 
-			constexpr static auto _sensorEmissivityPercent = "sep";
-			constexpr static auto _sensorTemperatureShift = "sts";
-			
-			constexpr static auto _sensorHistogramRangeAuto = "uha";
-			constexpr static auto _sensorHistogramRangeMin = "uhi";
-			constexpr static auto _sensorHistogramRangeMax = "hhx";
+			constexpr static auto _emissivityPercent = "emp";
 
-			constexpr static auto _sensorInterpolation = "sin";
+			constexpr static auto _histogramRangeAuto = "hra";
+			constexpr static auto _histogramRangeMin = "hri";
+			constexpr static auto _histogramRangeMax = "hrx";
 
-			constexpr static auto _UISpotsMin = "usi";
-			constexpr static auto _UISpotsMax = "usx";
-			constexpr static auto _UISpotsManual = "usm";
+			constexpr static auto _interpolation = "int";
 
-			constexpr static auto _UIFPSCounter = "ufp";
-			constexpr static auto _UITemperatureUnit = "utu";
-			constexpr static auto _UIPalette = "upl";
+			constexpr static auto _spotsMin = "spi";
+			constexpr static auto _spotsMax = "spx";
+			constexpr static auto _spotsManual = "spm";
+
+			constexpr static auto _measurementBoundsHorizontal = "mbh";
+			constexpr static auto _measurementBoundsVertical = "mbv";
+
+			constexpr static auto _FPSCounter = "fps";
+			constexpr static auto _temperatureUnit = "tmu";
+			constexpr static auto _palette = "plt";
 
 	};
 }

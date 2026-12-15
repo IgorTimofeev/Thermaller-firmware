@@ -12,8 +12,10 @@ namespace pizda {
 		public:
 			MainMenuPage();
 
+			RouteMenuItem environmentalItem { "Environment", MenuRoute::environmental };
+			RouteMenuItem measurementItem { "Measurement", MenuRoute::measurement };
 			RouteMenuItem sensorItem { "Sensor", MenuRoute::sensor };
-			RouteMenuItem UIItem { "Interface", MenuRoute::UI };
+			RouteMenuItem personalizationItem { "Personalization", MenuRoute::personalization };
 			CloseMenuItem exitItem {};
 	};
 }

@@ -29,5 +29,8 @@ namespace pizda {
 			AutoReflectedTemperatureSensorMenuItem autoItem {};
 			ValueReflectedTemperatureSensorMenuItem valueItem {};
 			RouteMenuItem backItem { "Back", MenuRoute::sensor };
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};
 }

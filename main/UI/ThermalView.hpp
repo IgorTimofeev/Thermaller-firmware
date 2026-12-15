@@ -39,6 +39,14 @@ namespace pizda {
 			constexpr static uint8_t _fontScale = 2;
 			constexpr static uint8_t _textShadowOffset = 1;
 
+			static int32_t frameXToScreen(const uint8_t frameX);
+			static int32_t frameYToScreen(const uint8_t frameY);
+			static Point framePointToScreen(const Point& framePosition);
+
+			static float celsiusToFahrenheit(const float celsius) noexcept;
+			static float celsiusToKelvin(const float celsius) noexcept;
+			static float celsiusToSelectedUnit(const float celsius);
+
 			static void renderShadowedText(Renderer* renderer, const Point& position, const uint8_t fontScale, const Color* textColor, const Color* shadowColor, const std::string_view text);
 			static void renderShadowedText(Renderer* renderer, const Point& position, const std::string_view text);
 
@@ -48,16 +56,15 @@ namespace pizda {
 					Vector2F screenPosition {};
 
 					void interpolateScreenPosition(const float factor) {
-						const auto targetX = Config::Display::resolution.getWidth() - _MLXFramePixelSize / 2 - framePosition.getY() * _MLXFramePixelSize;
-						const auto targetY = Config::Display::resolution.getHeight() - _MLXFramePixelSize / 2 - framePosition.getX() * _MLXFramePixelSize;
+						const auto targetPosition = framePointToScreen(framePosition);
 
 						if (_initialized) {
-							screenPosition.setX(EMAFilter::apply(screenPosition.getX(), targetX, factor));
-							screenPosition.setY(EMAFilter::apply(screenPosition.getY(), targetY, factor));
+							screenPosition.setX(EMAFilter::apply(screenPosition.getX(), targetPosition.getX(), factor));
+							screenPosition.setY(EMAFilter::apply(screenPosition.getY(), targetPosition.getY(), factor));
 						}
 						else {
-							screenPosition.setX(targetX);
-							screenPosition.setY(targetX);
+							screenPosition.setX(targetPosition.getX());
+							screenPosition.setY(targetPosition.getY());
 
 							_initialized = true;
 						}
@@ -73,10 +80,6 @@ namespace pizda {
 			Spot _manualSpot {};
 
 			int64_t _interpolationTimeUs = 0;
-
-			static float celsiusToFahrenheit(const float celsius) noexcept;
-			static float celsiusToKelvin(const float celsius) noexcept;
-			static float celsiusToSelectedUnit(const float celsius);
 
 			void interpolate();
 	};

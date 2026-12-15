@@ -1,12 +1,14 @@
-#include "UI/Menu/MainMenuPage.hpp"
+#include "UI/Menu/Pages/MainMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
 namespace pizda {
 	MainMenuPage::MainMenuPage() : MenuPage("Settings") {
 		addItems({
+			&environmentalItem,
+			&measurementItem,
 			&sensorItem,
-			&UIItem,
+			&personalizationItem,
 			&exitItem
 		});
 

@@ -9,9 +9,12 @@ namespace pizda {
 		emissivity,
 		histogram,
 		reflectedTemperature,
+		environmental,
 
-		UI,
+		personalization,
 		palette,
-		spots
+		spots,
+		measurement,
+		measurementBounds
 	};
 }
