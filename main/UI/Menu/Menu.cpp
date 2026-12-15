@@ -11,11 +11,13 @@
 #include "UI/Menu/MenuItem.hpp"
 
 #include "UI/Menu/MainMenuPage.hpp"
-#include "UI/Menu/PaletteMenuPage.hpp"
 #include "UI/Menu/HistogramMenuPage.hpp"
 #include "UI/Menu/EmissivityMenuPage.hpp"
 #include "UI/Menu/SensorMenuPage.hpp"
 #include "UI/Menu/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/UIMenuPage.hpp"
+#include "UI/Menu/PaletteMenuPage.hpp"
+#include "UI/Menu/SpotsMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -44,24 +46,32 @@ namespace pizda {
 				setPage(new MainMenuPage());
 				break;
 			}
-			case MenuRoute::emissivity: {
-				setPage(new EmissivityMenuPage());
+			case MenuRoute::sensor: {
+				setPage(new SensorMenuPage());
 				break;
 			}
-			case MenuRoute::palette: {
-				setPage(new PaletteMenuPage());
+			case MenuRoute::emissivity: {
+				setPage(new EmissivityMenuPage());
 				break;
 			}
 			case MenuRoute::histogram: {
 				setPage(new HistogramMenuPage());
 				break;
 			}
-			case MenuRoute::sensor: {
-				setPage(new SensorMenuPage());
+			case MenuRoute::reflectedTemperature: {
+				setPage(new ReflectedTemperatureSensorMenuPage());
 				break;
 			}
-			case MenuRoute::sensorReflectedTemperature: {
-				setPage(new ReflectedTemperatureSensorMenuPage());
+			case MenuRoute::UI: {
+				setPage(new UIMenuPage());
+				break;
+			}
+			case MenuRoute::palette: {
+				setPage(new PaletteMenuPage());
+				break;
+			}
+			case MenuRoute::spots: {
+				setPage(new SpotsMenuPage());
 				break;
 			}
 			default: break;

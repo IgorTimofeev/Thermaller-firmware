@@ -12,9 +12,8 @@ namespace pizda {
 		public:
 			MainMenuPage();
 
-			RouteMenuItem paletteItem { "Palette", MenuRoute::palette };
-			RouteMenuItem rangeItem { "Histogram", MenuRoute::histogram };
 			RouteMenuItem sensorItem { "Sensor", MenuRoute::sensor };
-			RouteMenuItem exitItem { "Close", MenuRoute::none };
+			RouteMenuItem UIItem { "Interface", MenuRoute::UI };
+			CloseMenuItem exitItem {};
 	};
 }

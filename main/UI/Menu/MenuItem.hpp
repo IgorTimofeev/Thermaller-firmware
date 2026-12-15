@@ -40,6 +40,11 @@ namespace pizda {
 			const MenuRoute _route;
 	};
 
+	class CloseMenuItem : public RouteMenuItem {
+		public:
+			CloseMenuItem();
+	};
+
 	class IntMenuItem : public MenuItem {
 		public:
 			void onJoystickEvent(JoystickEvent* event) override;

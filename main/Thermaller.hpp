@@ -44,8 +44,8 @@ namespace pizda {
 
 			// Audio
 			Buzzer buzzer {
-				config::Buzzer::gpio,
-				config::Buzzer::channel
+				Config::Buzzer::gpio,
+				Config::Buzzer::channel
 			};
 
 			AudioPlayer audioPlayer { &buzzer };

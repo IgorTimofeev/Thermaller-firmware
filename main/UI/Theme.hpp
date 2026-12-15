@@ -26,21 +26,30 @@ namespace pizda {
 			constexpr static RGB565Color fg6 = RGB888Color(0x666666).toRGB565();
 			constexpr static RGB565Color fg7 = RGB888Color(0x555555).toRGB565();
 
-			constexpr static RGB565Color green1 = RGB888Color(0x42fc48).toRGB565();
-			constexpr static RGB565Color green2 = RGB888Color(0x218024).toRGB565();
-
-			constexpr static RGB565Color orange1 = RGB888Color(0xffc400).toRGB565();
-			constexpr static RGB565Color orange2 = RGB888Color(0x8f6e00).toRGB565();
-
-			constexpr static RGB565Color red1 = RGB888Color(0xff2e3c).toRGB565();
-			constexpr static RGB565Color red2 = RGB888Color(0x851920).toRGB565();
-
+			constexpr static RGB565Color green = RGB888Color(0x42fc48).toRGB565();
 			constexpr static RGB565Color magenta = RGB888Color(0xFF00FF).toRGB565();
 			constexpr static RGB565Color yellow = RGB888Color(0xFFFF00).toRGB565();
 
+			// Spots
+			constexpr static RGB565Color spotMin = RGB888Color(0x0088ff).toRGB565();
+			constexpr static RGB565Color spotMax = RGB888Color(0xffd000).toRGB565();
+			constexpr static RGB565Color spotManual = RGB888Color(0xffffff).toRGB565();
+
+			// Battery
+			constexpr static RGB565Color batteryGood1 = RGB888Color(0x42fc48).toRGB565();
+			constexpr static RGB565Color batteryGood2 = RGB888Color(0x218024).toRGB565();
+
+			constexpr static RGB565Color batteryNeutral1 = RGB888Color(0xffc400).toRGB565();
+			constexpr static RGB565Color batteryNeutral2 = RGB888Color(0x8f6e00).toRGB565();
+
+			constexpr static RGB565Color batteryBad1 = RGB888Color(0xff2e3c).toRGB565();
+			constexpr static RGB565Color batteryBad2 = RGB888Color(0x851920).toRGB565();
+
+			// Fonts
 			constexpr static Unscii16Font fontNormal {};
 			constexpr static Vaticanus8Font fontSmall {};
 
+			// Default sizes
 			constexpr static uint16_t elementHeight = 27;
 			constexpr static uint16_t cornerRadius = 3;
 			constexpr static uint16_t verticalGap = 9;

@@ -5,9 +5,8 @@
 namespace pizda {
 	MainMenuPage::MainMenuPage() : MenuPage("Settings") {
 		addItems({
-			&paletteItem,
-			&rangeItem,
 			&sensorItem,
+			&UIItem,
 			&exitItem
 		});
 

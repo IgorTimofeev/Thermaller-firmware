@@ -18,21 +18,13 @@ namespace pizda {
 			const char* variantToString() override;
 	};
 
-	class InterpolationMenuItem : public BoolMenuItem {
-		public:
-			InterpolationMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-	};
-
 	class SensorMenuPage : public MenuPage {
 		public:
 			SensorMenuPage();
 
 			RouteMenuItem emissivityItem { "Emissivity", MenuRoute::emissivity };
-			RouteMenuItem reflectedTemperatureItem { "Ambient temperature", MenuRoute::sensorReflectedTemperature };
+			RouteMenuItem reflectedTemperatureItem { "Ambient temperature", MenuRoute::reflectedTemperature };
 			SampleRateMenuItem sampleRateItem {};
-			InterpolationMenuItem interpolationItem {};
 			RouteMenuItem backItem { "Back", MenuRoute::main };
 	};
 }

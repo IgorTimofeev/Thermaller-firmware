@@ -5,7 +5,7 @@
 namespace pizda {
 	AutoReflectedTemperatureSensorMenuItem::AutoReflectedTemperatureSensorMenuItem() {
 		setText("Automatic");
-		setValue(Thermaller::getInstance().settings.reflectedTemperatureAuto);
+		setValue(Thermaller::getInstance().settings.sensor.reflectedTemperatureAuto);
 	}
 
 	void AutoReflectedTemperatureSensorMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -15,7 +15,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.reflectedTemperatureAuto = getValue();
+		th.settings.sensor.reflectedTemperatureAuto = getValue();
 		th.settings.writeLater();
 	}
 
@@ -26,7 +26,7 @@ namespace pizda {
 		setBigStep(10);
 
 		setText("Exact value");
-		setValue(Thermaller::getInstance().settings.reflectedTemperatureValue);
+		setValue(Thermaller::getInstance().settings.sensor.reflectedTemperatureValue);
 	}
 
 	void ValueReflectedTemperatureSensorMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -36,7 +36,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.reflectedTemperatureValue = getValue();
+		th.settings.sensor.reflectedTemperatureValue = getValue();
 		th.settings.writeLater();
 	}
 

@@ -15,6 +15,7 @@ idf_component_register(
         YOBA
         ESP-IDF-NVSExtensions
         ESP-IDF-EMAFilter
+  		ESP-IDF-PIDController
         ESP-IDF-ADCVoltmeter
         ESP-IDF-BuzzerAudio
 )

@@ -22,7 +22,23 @@ namespace pizda {
 		maxValue = hz64
 	};
 
-	class Settings : public NVSSettings {
+	enum class SettingsTemperatureUnit : uint8_t {
+		celsius,
+		fahrenheit,
+		kelvin,
+
+		maxValue = kelvin
+	};
+	
+	class SettingsSensorHistogram {
+		public:
+			bool visible = true;
+			bool rangeAuto = true;
+			int16_t rangeMin = 0;
+			int16_t rangeMax = 0;
+	};
+	
+	class SettingsSensor {
 		public:
 			SettingsSampleRate sampleRate = SettingsSampleRate::hz32;
 
@@ -31,13 +47,30 @@ namespace pizda {
 
 			uint8_t emissivityPercent = 0;
 
-			ThermalPalette thermalPalette = ThermalPalette::hunting;
-
-			bool rangeAuto = true;
-			int16_t rangeMin = 0;
-			int16_t rangeMax = 0;
-
 			bool interpolation = false;
+			
+			SettingsSensorHistogram histogram {};
+	};
+	
+	class SettingsUISpots {
+		public:
+			bool min = true;
+			bool max = true;
+			bool manual = true;
+	};
+	
+	class SettingsUI {
+		public:
+			SettingsUISpots spots {};
+			ThermalPalette palette = ThermalPalette::hunting;
+			SettingsTemperatureUnit temperatureUnit = SettingsTemperatureUnit::celsius;
+			bool FPSCounter = false;
+	};
+	
+	class Settings : public NVSSettings {
+		public:
+			SettingsSensor sensor {};
+			SettingsUI UI {};
 
 		protected:
 			const char* getNamespace() override {
@@ -45,54 +78,77 @@ namespace pizda {
 			}
 
 			void onRead(const NVSStream& stream) override {
-				sampleRate = stream.readEnum<SettingsSampleRate>(_sampleRate, SettingsSampleRate::hz32);
+				// Sensor
+				sensor.sampleRate = stream.readEnum<SettingsSampleRate>(_sensorSampleRate, SettingsSampleRate::hz32);
 
-				reflectedTemperatureAuto = stream.readBool(_reflectedTemperatureAuto, true);
-				reflectedTemperatureValue = stream.readInt16(_reflectedTemperatureValue, 26);
+				sensor.reflectedTemperatureAuto = stream.readBool(_sensorReflectedTemperatureAuto, true);
+				sensor.reflectedTemperatureValue = stream.readInt16(_sensorReflectedTemperatureValue, 26);
 
-				emissivityPercent = stream.readUint8(_emissivityPercent, 95);
+				sensor.emissivityPercent = stream.readUint8(_sensorEmissivityPercent, 95);
+								
+				sensor.histogram.rangeAuto = stream.readBool(_sensorHistogramRangeAuto, true);
+				sensor.histogram.rangeMin = stream.readInt16(_sensorHistogramRangeMin, 22);
+				sensor.histogram.rangeMax = stream.readInt16(_sensorHistogramRangeMax, 37);
 
-				thermalPalette = stream.readEnum<ThermalPalette>(_thermalPalette, ThermalPalette::hunting);
+				sensor.interpolation = stream.readBool(_sensorInterpolation, false);
+				
+				// UI
+				UI.spots.min = stream.readBool(_UISpotsMin, true);
+				UI.spots.max = stream.readBool(_UISpotsMax, true);
+				UI.spots.manual = stream.readBool(_UISpotsManual, true);
 
-				rangeAuto = stream.readBool(_rangeAuto, true);
-				rangeMin = stream.readInt16(_rangeMin, 22);
-				rangeMax = stream.readInt16(_rangeMax, 37);
-
-				interpolation = stream.readBool(_interpolation, false);
+				UI.FPSCounter = stream.readBool(_UIFPSCounter, false);
+				UI.temperatureUnit = stream.readEnum<SettingsTemperatureUnit>(_UITemperatureUnit, SettingsTemperatureUnit::celsius);
+				UI.palette = stream.readEnum<ThermalPalette>(_UIPalette, ThermalPalette::hunting);
 			}
 
 			void onWrite(const NVSStream& stream) override {
-				stream.writeEnum<SettingsSampleRate>(_sampleRate, sampleRate);
+				// Sensor
+				stream.writeEnum<SettingsSampleRate>(_sensorSampleRate, sensor.sampleRate);
 
-				stream.writeBool(_reflectedTemperatureAuto, reflectedTemperatureAuto);
-				stream.writeInt16(_reflectedTemperatureValue, reflectedTemperatureValue);
+				stream.writeBool(_sensorReflectedTemperatureAuto, sensor.reflectedTemperatureAuto);
+				stream.writeInt16(_sensorReflectedTemperatureValue, sensor.reflectedTemperatureValue);
 
-				stream.writeUint8(_emissivityPercent, emissivityPercent);
+				stream.writeUint8(_sensorEmissivityPercent, sensor.emissivityPercent);
 
-				stream.writeEnum<ThermalPalette>(_thermalPalette, thermalPalette);
+				stream.writeBool(_sensorHistogramRangeAuto, sensor.histogram.rangeAuto);
+				stream.writeInt16(_sensorHistogramRangeMin, sensor.histogram.rangeMin);
+				stream.writeInt16(_sensorHistogramRangeMax, sensor.histogram.rangeMax);
+				
+				stream.writeBool(_sensorInterpolation, sensor.interpolation);
 
-				stream.writeBool(_rangeAuto, rangeAuto);
-				stream.writeInt16(_rangeMin, rangeMin);
-				stream.writeInt16(_rangeMax, rangeMax);
+				// UI
+				stream.writeBool(_UISpotsMin, UI.spots.min);
+				stream.writeBool(_UISpotsMax, UI.spots.max);
+				stream.writeBool(_UISpotsManual, UI.spots.manual);
 
-				stream.writeBool(_interpolation, interpolation);
+				stream.writeBool(_UIFPSCounter, UI.FPSCounter);
+				stream.writeEnum<SettingsTemperatureUnit>(_UITemperatureUnit, UI.temperatureUnit);
+				stream.writeEnum<ThermalPalette>(_UIPalette, UI.palette);
 			}
 
 		private:
-			constexpr static auto _sampleRate = "sr";
+			constexpr static auto _sensorSampleRate = "ssr";
 
-			constexpr static auto _reflectedTemperatureAuto = "fa";
-			constexpr static auto _reflectedTemperatureValue = "fv";
+			constexpr static auto _sensorReflectedTemperatureAuto = "sta";
+			constexpr static auto _sensorReflectedTemperatureValue = "stv";
 
-			constexpr static auto _emissivityPercent = "ep";
-			constexpr static auto _temperatureShift = "ts";
+			constexpr static auto _sensorEmissivityPercent = "sep";
+			constexpr static auto _sensorTemperatureShift = "sts";
+			
+			constexpr static auto _sensorHistogramRangeAuto = "uha";
+			constexpr static auto _sensorHistogramRangeMin = "uhi";
+			constexpr static auto _sensorHistogramRangeMax = "hhx";
 
-			constexpr static auto _thermalPalette = "tp";
+			constexpr static auto _sensorInterpolation = "sin";
 
-			constexpr static auto _rangeAuto = "ra";
-			constexpr static auto _rangeMin = "rm";
-			constexpr static auto _rangeMax = "rx";
+			constexpr static auto _UISpotsMin = "usi";
+			constexpr static auto _UISpotsMax = "usx";
+			constexpr static auto _UISpotsManual = "usm";
 
-			constexpr static auto _interpolation = "in";
+			constexpr static auto _UIFPSCounter = "ufp";
+			constexpr static auto _UITemperatureUnit = "utu";
+			constexpr static auto _UIPalette = "upl";
+
 	};
 }

@@ -5,17 +5,22 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
-#include <EMAFilter.hpp>
-
 #include "Thermaller.hpp"
 #include "UI/ThermalView.hpp"
 #include "UI/Theme.hpp"
 #include "Resources/Sounds.hpp"
-#include "Hardware/MLX90640/MLX90640.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
 
 namespace pizda {
+	ThermalView::ThermalView() {
+		_manualSpot.framePosition = Point(
+			MLX90640::frameWidth / 2,
+			MLX90640::frameHeight / 2
+		);
+	}
+
 	void ThermalView::onTick() {
+		interpolate();
 		invalidate();
 	}
 
@@ -27,15 +32,52 @@ namespace pizda {
 		if (!joystickEvent)
 			return;
 
-		if (joystickEvent->type == JoystickEventType::press) {
-			auto& th = Thermaller::getInstance();
+		auto& th = Thermaller::getInstance();
 
+		const auto setManualSpot = [this](const Point& point) {
+			_manualSpot.framePosition = {
+				std::clamp<int32_t>(point.getX(), 0, MLX90640::frameWidth - 1),
+				std::clamp<int32_t>(point.getY(), 0, MLX90640::frameHeight - 1)
+			};
+		};
+
+		if (joystickEvent->type == JoystickEventType::press) {
 			th.setRoute(MenuRoute::main);
 
 			th.audioPlayer.play(&resources::sounds::feedback);
+			event->setHandled(true);
 		}
+		else {
+			if (th.settings.UI.spots.manual) {
+				if (joystickEvent->type == JoystickEventType::up) {
+					setManualSpot({
+						_manualSpot.framePosition.getX() + 1,
+						_manualSpot.framePosition.getY()
+					});
+				}
+				else if (joystickEvent->type == JoystickEventType::down) {
+					setManualSpot({
+						_manualSpot.framePosition.getX() - 1,
+						_manualSpot.framePosition.getY()
+					});
+				}
+				else if (joystickEvent->type == JoystickEventType::left) {
+					setManualSpot({
+						_manualSpot.framePosition.getX(),
+						_manualSpot.framePosition.getY() + 1
+					});
+				}
+				else if (joystickEvent->type == JoystickEventType::right) {
+					setManualSpot({
+						_manualSpot.framePosition.getX(),
+						_manualSpot.framePosition.getY() - 1
+					});
+				}
 
-		event->setHandled(true);
+				th.audioPlayer.play(&resources::sounds::feedback);
+				event->setHandled(true);
+			}
+		}
 	}
 
 	void ThermalView::onRender(Renderer* renderer, const Rectangle& bounds) {
@@ -44,7 +86,6 @@ namespace pizda {
 		// Keeping this shit for later use
 		const auto x2 = bounds.getX2();
 		const auto y2 = bounds.getY2();
-		const auto center = bounds.getCenter();
 
 		std::array<char, 8> text;
 
@@ -57,35 +98,53 @@ namespace pizda {
 		int32_t histogramAvg = 0;
 
 		{
+			int32_t minFrameX = 0;
+			int32_t maxFrameX = 0;
+
+			int32_t minFrameY = 0;
+			int32_t maxFrameY = 0;
+
 			int16_t minTemp = std::numeric_limits<int16_t>::max();
 			int16_t maxTemp = std::numeric_limits<int16_t>::min();
 
 			// Copying measured temperatures
 			xSemaphoreTake(th.MLX.frameMutex, portMAX_DELAY);
 
-			for (size_t i = 0; i < frame.size(); ++i) {
-				const auto sourceTemp = th.MLX.frame[i];
+			size_t frameIndex = 0;
 
-				// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
-				// We will mark such pixels as shitty ones and replace with average values later
-				if (std::isnan(sourceTemp)) {
-					frame[i] = MLXShittyTemperature;
-				}
-				else {
-					// Copying source float temperature and converting it to integer value with factor of 10
-					// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-					const auto frameTemp = static_cast<int16_t>(sourceTemp * 10.f);
+			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
+				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
+					const auto sourceTemp = th.MLX.frame[frameIndex];
 
-					frame[i] = frameTemp;
+					// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
+					// We will mark such pixels as shitty ones and replace with average values later
+					if (std::isnan(sourceTemp)) {
+						frame[frameIndex] = _MLXShittyTemperature;
+					}
+					else {
+						// Copying source float temperature and converting it to integer value with factor of 10
+						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
+						const auto frameTemp = static_cast<int16_t>(sourceTemp * 10.f);
 
-					// Computing min / max / avg temperatures
-					if (frameTemp < minTemp)
-						minTemp = frameTemp;
+						frame[frameIndex] = frameTemp;
 
-					if (frameTemp > maxTemp)
-						maxTemp = frameTemp;
+						// Computing min / max / avg temperatures
+						if (frameTemp < minTemp) {
+							minFrameX = frameX;
+							minFrameY = frameY;
+							minTemp = frameTemp;
+						}
 
-					histogramAvg += frameTemp;
+						if (frameTemp > maxTemp) {
+							maxFrameX = frameX;
+							maxFrameY = frameY;
+							maxTemp = frameTemp;
+						}
+
+						histogramAvg += frameTemp;
+					}
+
+					frameIndex++;
 				}
 			}
 
@@ -96,19 +155,23 @@ namespace pizda {
 
 			// Replacing all shitty pixels with computed average value
 			for (auto& i : frame) {
-				if (i == MLXShittyTemperature) {
+				if (i == _MLXShittyTemperature) {
 					i = static_cast<int16_t>(histogramAvg);
 				}
 			}
 
-			// Applying histogram range based on settings
-			if (th.settings.rangeAuto) {
+			// Updating spots
+			_minSpot.framePosition = Point(minFrameX, minFrameY);
+			_maxSpot.framePosition = Point(maxFrameX, maxFrameY);
+
+			// Applying histogram range
+			if (th.settings.sensor.histogram.rangeAuto) {
 				histogramMin = minTemp;
 				histogramMax = maxTemp;
 			}
 			else {
-				histogramMin = th.settings.rangeMin * 10;
-				histogramMax = th.settings.rangeMax * 10;
+				histogramMin = th.settings.sensor.histogram.rangeMin * 10;
+				histogramMax = th.settings.sensor.histogram.rangeMax * 10;
 			}
 		}
 
@@ -117,7 +180,7 @@ namespace pizda {
 		// Determining which palette to use
 		std::span<const RGB565Color> palette;
 
-		switch (th.settings.thermalPalette) {
+		switch (th.settings.UI.palette) {
 			case ThermalPalette::hunting: palette = Theme::thermalPaletteHunting; break;
 			case ThermalPalette::ironbow: palette = Theme::thermalPaletteIronbow; break;
 			case ThermalPalette::arctic: palette = Theme::thermalPaletteArctic ; break;
@@ -127,22 +190,28 @@ namespace pizda {
 
 		// Rendering frame
 		{
-			constexpr static uint16_t framePixelSize = 10;
 
 			const auto getTemperatureColor = [hMaxMinDelta, histogramMin, histogramMax, palette](int16_t t) -> const RGB565Color* {
 				t = std::clamp(t, histogramMin, histogramMax);
 
-				auto paletteIndex = static_cast<uint16_t>((t - histogramMin) * palette.size() / hMaxMinDelta);
+				size_t paletteIndex;
 
-				if (paletteIndex >= palette.size())
-					paletteIndex = palette.size() - 1;
+				if (hMaxMinDelta == 0) {
+					paletteIndex = 0;
+				}
+				else {
+					paletteIndex = static_cast<uint16_t>((t - histogramMin) * palette.size() / hMaxMinDelta);
+
+					if (paletteIndex >= palette.size())
+						paletteIndex = palette.size() - 1;
+				}
 
 				return &palette[paletteIndex];
 			};
 
 			// Interpolation is SOOO FREAKING SLOW, even with direct pixel buffer access
 			// Totally not recommended, -nan/10 experience
-			if (th.settings.interpolation) {
+			if (th.settings.sensor.interpolation) {
 				// Pre-calculated LUT with rounded weights for interpolation using factor of 256
 				// Later values will be shifted using >> 8 for FAST AS FUCK rendering
 				//
@@ -151,8 +220,8 @@ namespace pizda {
 				//
 				// But we can replace this shit with LUT of weights and use integers for faster rendering
 				// The final interpolated temperature values will be shifted using >> 8 to get rid of 256
-				static const uint16_t weightsP[framePixelSize] = { 0, 26, 51, 77, 102, 128, 154, 179, 205, 230 }; // ratio * 256
-				static const uint16_t weightsN[framePixelSize] = { 256, 230, 205, 179, 154, 128, 102, 77, 51, 26 }; // (1 - ratio) * 256
+				static const uint16_t weightsP[_MLXFramePixelSize] = { 0, 26, 51, 77, 102, 128, 154, 179, 205, 230 }; // ratio * 256
+				static const uint16_t weightsN[_MLXFramePixelSize] = { 256, 230, 205, 179, 154, 128, 102, 77, 51, 26 }; // (1 - ratio) * 256
 
 				// Copying entire frame to get rid of range checks in loop
 				int16_t interpolationFrame[MLX90640::frameHeight + 1][MLX90640::frameWidth + 1];
@@ -173,15 +242,15 @@ namespace pizda {
 
 				// Interpolation itself
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					const int32_t screenX11 = x2 - frameY * framePixelSize;
+					const int32_t screenX11 = x2 - frameY * _MLXFramePixelSize;
 
-				    for (uint8_t subPixelY = 0; subPixelY < framePixelSize; ++subPixelY) {
+				    for (uint8_t subPixelY = 0; subPixelY < _MLXFramePixelSize; ++subPixelY) {
 				    	// Taking weights for current row
 				        const auto weightYN = weightsN[subPixelY];
 				        const auto weightYP = weightsP[subPixelY];
 
 				        for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-				        	const int32_t screenY11 = y2 - frameX * framePixelSize;
+				        	const int32_t screenY11 = y2 - frameX * _MLXFramePixelSize;
 
 				        	// Taking 4 adjacent points
 				            const int32_t t11 = interpolationFrame[frameY][frameX];
@@ -200,7 +269,7 @@ namespace pizda {
 				        	const int32_t col1 = (t11 * weightYN + t12 * weightYP) >> 8;
 				        	const int32_t col2 = (t21 * weightYN + t22 * weightYP) >> 8;
 
-				            for (uint8_t subPixelX = 0; subPixelX < framePixelSize; ++subPixelX) {
+				            for (uint8_t subPixelX = 0; subPixelX < _MLXFramePixelSize; ++subPixelX) {
 				            	const auto interpolatedTemperature = static_cast<int16_t>((col1 * weightsN[subPixelX] + col2 * weightsP[subPixelX]) >> 8);
 
 				            	renderer->setPixel(
@@ -214,13 +283,13 @@ namespace pizda {
 			}
 			// Blazingly 🔥 fast 🚀 as diarrhea, HOLD THIS
 			else {
-				Rectangle pBounds { 0, 0, framePixelSize, framePixelSize};
+				Rectangle pBounds { 0, 0, _MLXFramePixelSize, _MLXFramePixelSize};
 
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					pBounds.setX(x2 - framePixelSize - frameY * framePixelSize);
+					pBounds.setX(x2 - _MLXFramePixelSize - frameY * _MLXFramePixelSize);
 
 					for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-						pBounds.setY(y2 - framePixelSize - frameX * framePixelSize);
+						pBounds.setY(y2 - _MLXFramePixelSize - frameX * _MLXFramePixelSize);
 
 						renderer->fillRectangle(
 							pBounds,
@@ -229,55 +298,6 @@ namespace pizda {
 					}
 				}
 			}
-		}
-
-		// Rendering cross & frame center temperature
-		{
-			constexpr static uint8_t crossThickness = 2;
-			constexpr static uint8_t crossLength = crossThickness * 4;
-
-			const auto renderCross = [renderer](const Point& position, const Color* color) {
-				renderer->fillRectangle(
-					{
-						position.getX() - crossLength / 2,
-						position.getY() - crossThickness / 2,
-						crossLength,
-						crossThickness
-					},
-					color
-				);
-
-				renderer->fillRectangle(
-					{
-						position.getX() - crossThickness / 2,
-						position.getY() - crossLength / 2,
-						crossThickness,
-						crossLength
-					},
-					color
-				);
-			};
-
-			renderCross(center + Point(_textShadowOffset, _textShadowOffset), &Theme::bg1);
-			renderCross(center, &Theme::fg1);
-
-			// Text
-			std::snprintf(
-				text.data(),
-				text.size(),
-				"%.1f",
-				static_cast<float>(frame[MLX90640::frameHeight / 2 * MLX90640::frameWidth + MLX90640::frameWidth / 2])
-					/ 10.f
-			);
-
-			renderShadowedText(
-				renderer,
-				{
-					center.getX() - _font->getWidth(_fontScale, text.data()) / 2,
-					center.getY() - crossLength / 2 - 6 - _font->getLineHeight(_fontScale)
-				},
-				text.data()
-			);
 		}
 
 		// Rendering histogram & battery indicator
@@ -304,7 +324,7 @@ namespace pizda {
 			const int32_t batteryYCenter = batteryY + batteryHeight / 2;
 
 			// Rendering histogram
-			{
+			if (th.settings.sensor.histogram.visible) {
 				float paletteIndex = 0;
 				const float paletteIndexStep = static_cast<float>(palette.size() - 1) / static_cast<float>(histogramWidth - 2);
 
@@ -327,7 +347,7 @@ namespace pizda {
 				const auto textY = histogramY - histogramTextMargin - _font->getLineHeight(_fontScale);
 
 				// Left
-				std::snprintf(text.data(), text.size(), "%.1f", static_cast<float>(histogramMin) / 10.f);
+				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(histogramMin) / 10.f));
 
 				renderShadowedText(
 					renderer,
@@ -339,7 +359,7 @@ namespace pizda {
 				);
 
 				// Right
-				std::snprintf(text.data(), text.size(), "%.1f", static_cast<float>(histogramMax) / 10.f);
+				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(histogramMax) / 10.f));
 
 				renderShadowedText(
 					renderer,
@@ -380,9 +400,9 @@ namespace pizda {
 				const auto batteryChargeWidth = Math::divideRounding<uint32_t>(batteryCharge * batteryMaxChargeWidth, 0xFFFF);
 
 				constexpr static std::array batteryChargeColorPairs {
-					std::pair<const Color*, const Color*> { &Theme::red1, &Theme::red2 },
-					std::pair<const Color*, const Color*> { &Theme::orange1, &Theme::orange2 },
-					std::pair<const Color*, const Color*> { &Theme::green1, &Theme::green2 }
+					std::pair<const Color*, const Color*> { &Theme::batteryBad1, &Theme::batteryBad2 },
+					std::pair<const Color*, const Color*> { &Theme::batteryNeutral1, &Theme::batteryNeutral2 },
+					std::pair<const Color*, const Color*> { &Theme::green, &Theme::batteryGood1 }
 				};
 
 				const auto& batteryChargeColorPair = batteryChargeColorPairs[Math::divideRounding<uint32_t>(batteryCharge * (batteryChargeColorPairs.size() - 1), 0xFFFF)];
@@ -422,8 +442,102 @@ namespace pizda {
 					text.data()
 				);
 			}
+		}
 
-			// Rendering FPS
+		// Rendering spots
+		{
+			const auto renderSpot = [renderer, &frame, &text](const Spot& spot, const Color* textColor) {
+				constexpr static uint8_t crossThickness = 2;
+				constexpr static uint8_t crossLength = crossThickness * 4;
+
+				const auto renderCross = [renderer](const Point& position, const Color* color) {
+					renderer->fillRectangle(
+						{
+							position.getX() - crossLength / 2,
+							position.getY() - crossThickness / 2,
+							crossLength,
+							crossThickness
+						},
+						color
+					);
+
+					renderer->fillRectangle(
+						{
+							position.getX() - crossThickness / 2,
+							position.getY() - crossLength / 2,
+							crossThickness,
+							crossLength
+						},
+						color
+					);
+				};
+
+				renderCross(spot.screenPosition + Point(_textShadowOffset, _textShadowOffset), &Theme::bg1);
+				renderCross(spot.screenPosition, textColor);
+
+				// Label
+				constexpr static uint8_t labelMargin = 4;
+				constexpr static uint8_t labelTextMarginVertical = 2;
+				constexpr static uint8_t labelTextMarginHorizontal = 5;
+				constexpr static uint8_t labelCornerRadius = 0;
+
+				const auto frameTemperatureC =
+					static_cast<float>(frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
+					/ 10.f;
+
+				std::snprintf(
+					text.data(),
+					text.size(),
+					"%.1f",
+					celsiusToSelectedUnit(frameTemperatureC)
+				);
+
+				const auto labelTextSize = _font->getSize(_fontScale, text.data());
+				const auto labelWidth = static_cast<uint16_t>(labelTextSize.getWidth() + labelTextMarginHorizontal * 2);
+
+				const auto labelBounds = Rectangle(
+					spot.screenPosition.getX() - labelWidth / 2,
+					spot.screenPosition.getY() + crossLength + labelMargin,
+					labelWidth,
+					_font->getLineHeight(_fontScale) + labelTextMarginVertical * 2
+				);
+
+				renderer->fillRectangle(
+					labelBounds,
+					labelCornerRadius,
+					&Theme::bg1
+				);
+
+				renderer->strokeRectangle(
+					labelBounds,
+					labelCornerRadius,
+					textColor
+				);
+
+				renderer->putText(
+					Point(
+						labelBounds.getXCenter() - labelTextSize.getWidth() / 2 + 1,
+						labelBounds.getYCenter() - labelTextSize.getHeight() / 2 + 1
+					),
+					_font,
+					_fontScale,
+					textColor,
+					text.data()
+				);
+			};
+
+			if (th.settings.UI.spots.min)
+				renderSpot(_minSpot, &Theme::spotMin);
+
+			if (th.settings.UI.spots.max)
+				renderSpot(_maxSpot, &Theme::spotMax);
+
+			if (th.settings.UI.spots.manual)
+				renderSpot(_manualSpot, &Theme::spotManual);
+		}
+
+		// Rendering FPS
+		if (th.settings.UI.FPSCounter) {
 			std::snprintf(text.data(), text.size(), "%d", th.FPS);
 
 			renderer->putText(
@@ -458,5 +572,37 @@ namespace pizda {
 
 	void ThermalView::renderShadowedText(Renderer* renderer, const Point& position, const std::string_view text) {
 		renderShadowedText(renderer, position, _fontScale, &Theme::fg1, &Theme::bg1, text);
+	}
+
+	float ThermalView::celsiusToFahrenheit(const float celsius) noexcept {
+		return (celsius * static_cast<float>(9) / static_cast<float>(5)) + static_cast<float>(32);
+	}
+
+	float ThermalView::celsiusToKelvin(const float celsius) noexcept {
+		return celsius + static_cast<float>(273.15);
+	}
+
+	float ThermalView::celsiusToSelectedUnit(const float celsius) {
+		switch (Thermaller::getInstance().settings.UI.temperatureUnit) {
+			case SettingsTemperatureUnit::celsius:
+				return celsius;
+			case SettingsTemperatureUnit::fahrenheit:
+				return celsiusToFahrenheit(celsius);
+			default:
+				return celsiusToKelvin(celsius);
+		}
+	}
+
+	void ThermalView::interpolate() {
+		const auto delaTimeUs = esp_timer_get_time() - _interpolationTimeUs;
+
+		auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
+		_minSpot.interpolateScreenPosition(factor);
+		_maxSpot.interpolateScreenPosition(factor);
+
+		factor = EMAFilter::getDeltaTimeUsFactor(1.5f, delaTimeUs);
+		_manualSpot.interpolateScreenPosition(factor);
+
+		_interpolationTimeUs = esp_timer_get_time();
 	}
 }

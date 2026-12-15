@@ -17,7 +17,7 @@ namespace pizda {
 
 		auto& th = Thermaller::getInstance();
 
-		th.settings.thermalPalette = _palette;
+		th.settings.UI.palette = _palette;
 		th.settings.writeLater();
 
 		invalidate();
@@ -26,8 +26,8 @@ namespace pizda {
 	void PaletteMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
 		MenuItem::onRender(renderer, bounds);
 
-		if (Thermaller::getInstance().settings.thermalPalette == _palette) {
-			renderRightCircle(renderer, bounds, &Theme::green1);
+		if (Thermaller::getInstance().settings.UI.palette == _palette) {
+			renderRightCircle(renderer, bounds, &Theme::green);
 		}
 	}
 

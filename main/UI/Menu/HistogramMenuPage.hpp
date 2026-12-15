@@ -8,9 +8,16 @@
 #include "UI/Menu/MenuRoute.hpp"
 
 namespace pizda {
-	class AutoHistogramMenuItem : public BoolMenuItem {
+	class HistogramVisibleMenuItem : public BoolMenuItem {
 		public:
-			AutoHistogramMenuItem();
+			HistogramVisibleMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+	};
+
+	class HistogramAutoMenuItem : public BoolMenuItem {
+		public:
+			HistogramAutoMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
@@ -38,7 +45,8 @@ namespace pizda {
 		public:
 			HistogramMenuPage();
 
-			AutoHistogramMenuItem autoItem {};
+			HistogramVisibleMenuItem visibleItem {};
+			HistogramAutoMenuItem autoItem {};
 			MinHistogramMenuItem minItem {};
 			MaxHistogramMenuItem maxItem {};
 			RouteMenuItem backItem { "Back", MenuRoute::main };

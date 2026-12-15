@@ -7,8 +7,10 @@
 #include <driver/gpio.h>
 #include <esp_adc/adc_oneshot.h>
 
+#include <YOBA/Core.hpp>
+
 namespace pizda {
-	class config {
+	class Config {
 		public:
 			class I2C {
 				public:
@@ -33,6 +35,8 @@ namespace pizda {
 
 					constexpr static uint8_t SPIMode = 0;
 					constexpr static uint32_t SPIFrequencyHz = 80'000'000;
+
+					constexpr static YOBA::Size resolution { 240, 320 };
 			};
 
 			class Battery {

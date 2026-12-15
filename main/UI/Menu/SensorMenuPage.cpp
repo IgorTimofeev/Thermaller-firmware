@@ -4,26 +4,10 @@
 #include "Thermaller.hpp"
 
 namespace pizda {
-	InterpolationMenuItem::InterpolationMenuItem() {
-		setText("Interpolation");
-		setValue(Thermaller::getInstance().settings.interpolation);
-	}
-
-	void InterpolationMenuItem::onJoystickEvent(JoystickEvent* event) {
-		BoolMenuItem::onJoystickEvent(event);
-
-		if (event->type != JoystickEventType::press)
-			return;
-
-		auto& th = Thermaller::getInstance();
-		th.settings.interpolation = getValue();
-		th.settings.writeLater();
-	}
-
 	SampleRateMenuItem::SampleRateMenuItem() {
 		setText("Sample rate");
 		setVariantCount(static_cast<uint8_t>(SettingsSampleRate::maxValue) + 1);
-		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.sampleRate));
+		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.sensor.sampleRate));
 	}
 
 	void SampleRateMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -33,7 +17,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.sampleRate = static_cast<SettingsSampleRate>(getVariantIndex());
+		th.settings.sensor.sampleRate = static_cast<SettingsSampleRate>(getVariantIndex());
 		th.settings.writeLater();
 
 		th.MLX.setRefreshRateFromSettings();
@@ -57,7 +41,6 @@ namespace pizda {
 			&emissivityItem,
 			&reflectedTemperatureItem,
 			&sampleRateItem,
-			&interpolationItem,
 			&backItem
 		});
 

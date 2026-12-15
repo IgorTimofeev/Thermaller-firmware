@@ -16,7 +16,7 @@ namespace pizda {
 	void MLX90640::setup(i2c_master_bus_handle_t* I2CMasterBusHandle) {
 		frameMutex = xSemaphoreCreateMutex();
 
-		MLX90640_I2CInit(I2CMasterBusHandle, _slaveAddress, config::MLX::I2CFrequencyHz);
+		MLX90640_I2CInit(I2CMasterBusHandle, _slaveAddress, Config::MLX::I2CFrequencyHz);
 		// vTaskDelay(pdMS_TO_TICKS(1000));
 
 		// MLX90640_I2CGeneralReset();
@@ -35,8 +35,8 @@ namespace pizda {
 
 		// printEEPROMData();
 
-		if constexpr (config::MLX::useDumpedEEPROMData) {
-			MLX90640_ExtractParameters(const_cast<uint16_t*>(config::MLX::dumpedEEPROMData), &_params);
+		if constexpr (Config::MLX::useDumpedEEPROMData) {
+			MLX90640_ExtractParameters(const_cast<uint16_t*>(Config::MLX::dumpedEEPROMData), &_params);
 		}
 		else {
 			uint16_t _ee[832] {};
@@ -55,7 +55,7 @@ namespace pizda {
 
 		uint8_t refreshRateValue;
 
-		switch (th.settings.sampleRate) {
+		switch (th.settings.sensor.sampleRate) {
 			case SettingsSampleRate::hz0_5:
 				refreshRateValue = MLX90640_REFRESH_RATE_0_5_HZ;
 				break;
@@ -96,11 +96,11 @@ namespace pizda {
 		// internal sensor temperature (which will be higher, ofc) and subtract ~5-12 degrees from it
 		float tr;
 
-		if (th.settings.reflectedTemperatureAuto) {
+		if (th.settings.sensor.reflectedTemperatureAuto) {
 			tr = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
 		}
 		else {
-			tr = th.settings.reflectedTemperatureValue;
+			tr = th.settings.sensor.reflectedTemperatureValue;
 		}
 
 		// Computing temperatures from raw frame data
@@ -109,7 +109,7 @@ namespace pizda {
 		MLX90640_CalculateTo(
 			_frameData,
 			&_params,
-			static_cast<float>(th.settings.emissivityPercent) / 100.f,
+			static_cast<float>(th.settings.sensor.emissivityPercent) / 100.f,
 			tr,
 			frame.data()
 		);

@@ -176,6 +176,10 @@ namespace pizda {
 		invalidate();
 	}
 
+	CloseMenuItem::CloseMenuItem(): RouteMenuItem("Close", MenuRoute::none) {
+
+	}
+
 	void IntMenuItem::onJoystickEvent(JoystickEvent* event) {
 		MenuItem::onJoystickEvent(event);
 
@@ -272,6 +276,6 @@ namespace pizda {
 		if (!_value)
 			return;
 
-		renderRightCircle(renderer, bounds, &Theme::green1);
+		renderRightCircle(renderer, bounds, &Theme::green);
 	}
 }

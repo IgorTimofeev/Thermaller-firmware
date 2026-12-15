@@ -33,21 +33,21 @@ namespace pizda {
 
 		// Display
 		displayInterface.setup(
-			config::SPI::MOSI,
-			config::SPI::SCK,
-			config::Display::SS,
-			config::Display::DC,
-			config::Display::RST,
+			Config::SPI::MOSI,
+			Config::SPI::SCK,
+			Config::Display::SS,
+			Config::Display::DC,
+			Config::Display::RST,
 
-			config::SPI::hostDevice,
-			config::Display::SPIMode,
-			config::Display::SPIFrequencyHz
+			Config::SPI::hostDevice,
+			Config::Display::SPIMode,
+			Config::Display::SPIFrequencyHz
 		);
 
 		display.setup(
 			&displayInterface,
 
-			Size(240, 320),
+			Config::Display::resolution,
 			Rotation::none,
 			ColorModel::RGB565
 		);
@@ -76,9 +76,9 @@ namespace pizda {
 		{
 			i2c_master_bus_config_t bus {};
 			bus.clk_source = I2C_CLK_SRC_DEFAULT;
-			bus.i2c_port = config::I2C::port;
-			bus.scl_io_num = config::I2C::SCL;
-			bus.sda_io_num = config::I2C::SDA;
+			bus.i2c_port = Config::I2C::port;
+			bus.scl_io_num = Config::I2C::SCL;
+			bus.sda_io_num = Config::I2C::SDA;
 			bus.glitch_ignore_cnt = 7;
 			bus.flags.enable_internal_pullup = true;
 
@@ -97,20 +97,20 @@ namespace pizda {
 
 		// Battery
 		batteryVoltmeter.setup(
-			config::Battery::transistorPin,
+			Config::Battery::transistorPin,
 
-			config::Battery::ADCUnit,
+			Config::Battery::ADCUnit,
 			ADCOneshotUnit1,
-			config::Battery::ADCChannel,
+			Config::Battery::ADCChannel,
 
-			config::Battery::dividerResistanceR1,
-			config::Battery::dividerResistanceR2
+			Config::Battery::dividerResistanceR1,
+			Config::Battery::dividerResistanceR2
 		);
 
 		battery.setup(
 			&batteryVoltmeter,
-			config::Battery::voltageMin,
-			config::Battery::voltageMax,
+			Config::Battery::voltageMin,
+			Config::Battery::voltageMax,
 			8
 		);
 
