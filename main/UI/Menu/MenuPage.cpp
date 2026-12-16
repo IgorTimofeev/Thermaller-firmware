@@ -21,7 +21,7 @@ namespace pizda {
 		_title.setTextColor(&Theme::fg1);
 		_title.setText(title);
 
-		_titleMargin.setMargin(Margin(MenuItem::padding, MenuItem::padding, 0, 10));
+		_titleMargin.setMargin(Margin(MenuItem::paddingLeft + 2, MenuItem::paddingRight, 0, 10));
 		_title.setLayoutTransform(&_titleMargin);
 
 		_titleAndItemLayout.setAutoSize(&_title);

@@ -13,10 +13,12 @@
 
 namespace pizda {
 	ThermalView::ThermalView() {
-		_manualSpot.framePosition = Point(
+		_manualSpot.framePosition = {
 			MLX90640::frameWidth / 2,
 			MLX90640::frameHeight / 2
-		);
+		};
+
+		_manualSpot.updateScreenPositionDirectly();
 	}
 
 	void ThermalView::onTick() {
@@ -39,6 +41,8 @@ namespace pizda {
 				std::clamp<int32_t>(point.getX(), 0, MLX90640::frameWidth - 1),
 				std::clamp<int32_t>(point.getY(), 0, MLX90640::frameHeight - 1)
 			};
+
+			_manualSpot.updateScreenPositionDirectly();
 		};
 
 		if (joystickEvent->type == JoystickEventType::press) {
@@ -211,27 +215,29 @@ namespace pizda {
 			case ThermalPalette::blackHot: palette = Theme::thermalPaletteBlackHot; break;
 		}
 
+		const auto getTemperatureColor = [hMaxMinDelta, histogramMinTemp, histogramMaxTemp, palette, &th](int16_t t) -> const RGB565Color* {
+			t = std::clamp(t, histogramMinTemp, histogramMaxTemp);
+
+			if (t >= th.settings.isotherm * 10)
+				return &Theme::isotherm;
+
+			size_t paletteIndex;
+
+			if (hMaxMinDelta == 0) {
+				paletteIndex = 0;
+			}
+			else {
+				paletteIndex = static_cast<uint16_t>((t - histogramMinTemp) * palette.size() / hMaxMinDelta);
+
+				if (paletteIndex >= palette.size())
+					paletteIndex = palette.size() - 1;
+			}
+
+			return &palette[paletteIndex];
+		};
+
 		// Rendering frame
 		{
-
-			const auto getTemperatureColor = [hMaxMinDelta, histogramMinTemp, histogramMaxTemp, palette](int16_t t) -> const RGB565Color* {
-				t = std::clamp(t, histogramMinTemp, histogramMaxTemp);
-
-				size_t paletteIndex;
-
-				if (hMaxMinDelta == 0) {
-					paletteIndex = 0;
-				}
-				else {
-					paletteIndex = static_cast<uint16_t>((t - histogramMinTemp) * palette.size() / hMaxMinDelta);
-
-					if (paletteIndex >= palette.size())
-						paletteIndex = palette.size() - 1;
-				}
-
-				return &palette[paletteIndex];
-			};
-
 			// Interpolation is SOOO FREAKING SLOW, even with direct pixel buffer access
 			// Totally not recommended, -nan/10 experience
 			if (th.settings.interpolation) {
@@ -341,6 +347,8 @@ namespace pizda {
 			const int32_t histogramX = bounds.getX() + toolbarMargin;
 			const int32_t histogramY = y2 - toolbarMargin - histogramHeight;
 			const uint16_t histogramWidth = bounds.getWidth() - toolbarMargin - toolbarGap - batteryWidth - toolbarMargin;
+			const uint16_t histogramActiveWidth = histogramWidth - 2;
+			constexpr static uint16_t histogramActiveHeight = histogramHeight - 2;
 
 			const int32_t batteryX = x2 - toolbarMargin - batteryWidth;
 			const int32_t batteryY = histogramY;
@@ -348,22 +356,22 @@ namespace pizda {
 
 			// Rendering histogram
 			if (th.settings.histogram.visible) {
-				float paletteIndex = 0;
-				const float paletteIndexStep = static_cast<float>(palette.size() - 1) / static_cast<float>(histogramWidth - 2);
-
-				renderer->fillRectangle(
+				renderer->strokeRectangle(
 					Rectangle(histogramX, histogramY, histogramWidth, histogramHeight),
 					&Theme::bg1
 				);
 
-				for (uint16_t i = 0; i < histogramWidth - 2; ++i) {
+				float histogramTemp = histogramMinTemp;
+				const float histogramTempStep = static_cast<float>(hMaxMinDelta) / static_cast<float>(histogramActiveWidth);
+
+				for (uint16_t i = 0; i < histogramActiveWidth; i++) {
 					renderer->strokeVerticalLine(
 						Point(histogramX + 1 + i, histogramY + 1),
-						histogramHeight - 2,
-						&palette[static_cast<uint16_t>(paletteIndex)]
+						histogramActiveHeight,
+						getTemperatureColor(histogramTemp)
 					);
 
-					paletteIndex += paletteIndexStep;
+					histogramTemp += histogramTempStep;
 				}
 
 				// Texts
@@ -481,27 +489,27 @@ namespace pizda {
 				if (th.menu && th.menu->getRoute() == MenuRoute::measurementBounds) {
 					renderer->strokeRectangle(
 						Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
-						&Theme::fg5
+						&Theme::fg6
 					);
 				}
 
-				constexpr static uint8_t lineLength = 10;
+				constexpr static uint8_t lineLength = 8;
 
 				// Top left
 				renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
 				renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
 
 				// Top right
-				renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength, measurementBoundsY), lineLength, &Theme::fg1);
+				renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY), lineLength, &Theme::fg1);
 				renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY), lineLength, &Theme::fg1);
 
 				// Bottom right
-				renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength, measurementBoundsY2), lineLength, &Theme::fg1);
-				renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY2 - lineLength), lineLength, &Theme::fg1);
+				renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY2), lineLength, &Theme::fg1);
+				renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
 
 				// Bottom left
 				renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY2), lineLength, &Theme::fg1);
-				renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY2 - lineLength), lineLength, &Theme::fg1);
+				renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
 			}
 
 			// Spots
@@ -596,17 +604,15 @@ namespace pizda {
 		}
 
 		// Rendering FPS
-		if (th.settings.FPSCounter) {
-			std::snprintf(text.data(), text.size(), "%d", th.FPS);
-
-			renderer->putText(
-				Point(10, 10),
-				&Theme::fontSmall,
-				5,
-				&Theme::yellow,
-				text.data()
-			);
-		}
+		// std::snprintf(text.data(), text.size(), "%d", th.FPS);
+		//
+		// renderer->putText(
+		// 	Point(10, 10),
+		// 	&Theme::fontSmall,
+		// 	5,
+		// 	&Theme::yellow,
+		// 	text.data()
+		// );
 	}
 
 	int32_t ThermalView::frameXToScreen(const uint8_t frameX) {
@@ -670,12 +676,9 @@ namespace pizda {
 	void ThermalView::interpolate() {
 		const auto delaTimeUs = esp_timer_get_time() - _interpolationTimeUs;
 
-		auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
+		const auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
 		_minSpot.interpolateScreenPosition(factor);
 		_maxSpot.interpolateScreenPosition(factor);
-
-		factor = EMAFilter::getDeltaTimeUsFactor(1.5f, delaTimeUs);
-		_manualSpot.interpolateScreenPosition(factor);
 
 		_interpolationTimeUs = esp_timer_get_time();
 	}

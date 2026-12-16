@@ -5,6 +5,7 @@
 namespace pizda {
 	SpotMinMenuItem::SpotMinMenuItem() {
 		setText("Cold");
+		setIcon(&Images::menuIconSpotsMin);
 		setValue(Thermaller::getInstance().settings.spots.min);
 	}
 
@@ -21,6 +22,7 @@ namespace pizda {
 
 	SpotMaxMenuItem::SpotMaxMenuItem() {
 		setText("Hot");
+		setIcon(&Images::menuIconSpotsMax);
 		setValue(Thermaller::getInstance().settings.spots.max);
 	}
 
@@ -37,6 +39,7 @@ namespace pizda {
 
 	SpotManualMenuItem::SpotManualMenuItem() {
 		setText("Manual");
+		setIcon(&Images::menuIconSpotsManual);
 		setValue(Thermaller::getInstance().settings.spots.manual);
 	}
 

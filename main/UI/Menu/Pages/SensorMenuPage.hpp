@@ -3,6 +3,7 @@
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
 
+#include "Resources/Images.hpp"
 #include "UI/Menu/MenuPage.hpp"
 #include "UI/Menu/MenuItem.hpp"
 #include "UI/Menu/MenuRoute.hpp"
@@ -31,7 +32,7 @@ namespace pizda {
 
 			SampleRateMenuItem sampleRateItem {};
 			InterpolationMenuItem interpolationItem {};
-			RouteMenuItem backItem { "Back", MenuRoute::main };
+			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
 
 		private:
 			static uint8_t _lastSelectedIndex;

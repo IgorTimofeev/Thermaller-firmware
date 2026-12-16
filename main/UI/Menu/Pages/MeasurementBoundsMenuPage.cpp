@@ -6,6 +6,7 @@
 namespace pizda {
 	MeasurementBoundsHorizontalMenuItem::MeasurementBoundsHorizontalMenuItem() {
 		setText("Horizontal");
+		setIcon(&Images::menuIconMeasurementRangeHorizontal);
 		setMin(5);
 		setMax(MLX90640::frameHeight);
 		setSmallStep(1);
@@ -26,6 +27,7 @@ namespace pizda {
 
 	MeasurementBoundsVerticalMenuItem::MeasurementBoundsVerticalMenuItem() {
 		setText("Vertical");
+		setIcon(&Images::menuIconMeasurementRangeVertical);
 		setMin(5);
 		setMax(MLX90640::frameWidth);
 		setSmallStep(1);

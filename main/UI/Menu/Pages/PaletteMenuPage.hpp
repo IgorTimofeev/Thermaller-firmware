@@ -3,34 +3,38 @@
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
 
+#include "Resources/Images.hpp"
 #include "UI/Menu/MenuPage.hpp"
 #include "UI/Menu/MenuItem.hpp"
 #include "UI/Menu/MenuRoute.hpp"
 
 namespace pizda {
-	class PaletteMenuItem : public MenuItem {
+	class PaletteTypeMenuItem : public VariantMenuItem {
 		public:
-			PaletteMenuItem(const std::string_view text, const ThermalPalette palette);
-
-			ThermalPalette getRoute() const;
+			PaletteTypeMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 
 		protected:
-			void onRender(Renderer* renderer, const Rectangle& bounds) override;
+			const char* variantToString() override;
+	};
 
-		private:
-			const ThermalPalette _palette;
+	class IsothermMenuItem : public IntMenuItem {
+		public:
+			IsothermMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
 	class PaletteMenuPage : public MenuPage {
 		public:
 			PaletteMenuPage();
 
-			PaletteMenuItem huntingItem { "Hunting", ThermalPalette::hunting };
-			PaletteMenuItem ironbowItem { "Ironbow", ThermalPalette::ironbow };
-			PaletteMenuItem arcticItem { "Arctic", ThermalPalette::arctic };
-			PaletteMenuItem blackHotItem { "Black hot", ThermalPalette::whiteHot };
-			PaletteMenuItem whiteHotItem { "White hot", ThermalPalette::blackHot };
-			RouteMenuItem backItem { "Back", MenuRoute::personalization };
+			PaletteTypeMenuItem paletteItem {};
+			IsothermMenuItem isothermItem {};
+			RouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
+			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};}

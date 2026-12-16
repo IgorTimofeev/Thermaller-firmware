@@ -16,21 +16,30 @@ namespace pizda {
 		public:
 			MenuItem();
 
-			constexpr static uint8_t padding = 18;
+			constexpr static uint8_t paddingLeft = 14;
+			constexpr static uint8_t paddingRight = paddingLeft + 6;
+			constexpr static uint8_t textOffsetFromImage = 8;
+
+			void setIcon(const Image* value);
 
 			virtual void onJoystickEvent(JoystickEvent* event);
 
 		protected:
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
+			void renderIcon(Renderer* renderer, const Rectangle& bounds) const;
 			void renderRightText(Renderer* renderer, const Rectangle& bounds, const char* text) const;
 			void renderRightTextWithArrows(Renderer* renderer, const Rectangle& bounds, const char* text, bool leftEnabled, bool rightEnabled) const;
 			void renderRightCircle(Renderer* renderer, const Rectangle& bounds, const Color* color) const;
+
+		private:
+			const Image* _icon = nullptr;
 	};
 
 	class RouteMenuItem : public MenuItem {
 		public:
 			RouteMenuItem(const std::string_view text, const MenuRoute route);
+			RouteMenuItem(const Image* icon, const std::string_view text, const MenuRoute route);
 
 			MenuRoute getRoute() const;
 

@@ -5,6 +5,7 @@
 namespace pizda {
 	AutoReflectedTemperatureSensorMenuItem::AutoReflectedTemperatureSensorMenuItem() {
 		setText("Automatic");
+		setIcon(&Images::menuIconReflectedTemperatureAuto);
 		setValue(Thermaller::getInstance().settings.reflectedTemperatureAuto);
 	}
 
@@ -26,6 +27,7 @@ namespace pizda {
 		setBigStep(10);
 
 		setText("Exact value");
+		setIcon(&Images::menuIconReflectedTemperatureManual);
 		setValue(Thermaller::getInstance().settings.reflectedTemperatureValue);
 	}
 

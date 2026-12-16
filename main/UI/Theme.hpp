@@ -45,6 +45,9 @@ namespace pizda {
 			constexpr static RGB565Color batteryBad1 = RGB888Color(0xff2e3c).toRGB565();
 			constexpr static RGB565Color batteryBad2 = RGB888Color(0x851920).toRGB565();
 
+			// Palette
+			constexpr static RGB565Color isotherm = RGB888Color(0xFF0000).toRGB565();
+
 			// Fonts
 			constexpr static Unscii16Font fontNormal {};
 			constexpr static Vaticanus8Font fontSmall {};

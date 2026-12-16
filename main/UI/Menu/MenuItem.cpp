@@ -14,35 +14,57 @@
 #include "Hardware/Joystick/Joystick.hpp"
 
 #include "Thermaller.hpp"
+#include "Resources/Images.hpp"
 
 namespace pizda {
 	MenuItem::MenuItem() {
 		setHeight(26);
 		setTextColor(&Theme::fg4);
+		_icon = &Images::menuIconPalette;
 	}
 
 	void MenuItem::onJoystickEvent(JoystickEvent* event) {
 
 	}
 
+	void MenuItem::setIcon(const Image* value) {
+		_icon = value;
+	}
+
 	void MenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
 		if (isActive())
 			renderer->fillRectangle(bounds, &Theme::fg1);
 
+		renderIcon(renderer, bounds);
+
 		const auto textColor = isActive() ? &Theme::bg1 : getTextColor();
 
 		renderer->putText(
-			Point(bounds.getX() + padding, bounds.getYCenter() - Theme::fontNormal.getLineHeight() / 2),
+			Point(
+				bounds.getX() + paddingLeft + _icon->getSize().getWidth() + textOffsetFromImage,
+				bounds.getYCenter() - Theme::fontNormal.getLineHeight() / 2
+			),
 			&Theme::fontNormal,
 			textColor,
 			getText()
 		);
 	}
 
+	void MenuItem::renderIcon(Renderer* renderer, const Rectangle& bounds) const {
+		renderer->putImage(
+			Rectangle(bounds.getX() + paddingLeft,
+				bounds.getYCenter() - _icon->getSize().getHeight() / 2,
+				bounds.getWidth(),
+				bounds.getHeight()
+			),
+			_icon
+		);
+	}
+
 	void MenuItem::renderRightText(Renderer* renderer, const Rectangle& bounds, const char* text) const {
 		renderer->putText(
 			Point(
-				bounds.getX2() - padding - Theme::fontNormal.getWidth(text),
+				bounds.getX2() - paddingRight - Theme::fontNormal.getWidth(text),
 				bounds.getYCenter() - Theme::fontNormal.getLineHeight() / 2
 			),
 			&Theme::fontNormal,
@@ -57,7 +79,7 @@ namespace pizda {
 		constexpr static uint8_t triangleMargin = 8;
 
 		if (isActive()) {
-			int32_t x = bounds.getX2() - padding;
+			int32_t x = bounds.getX2() - paddingRight;
 			const auto yCenter = bounds.getYCenter();
 
 			// Right triangle
@@ -100,7 +122,7 @@ namespace pizda {
 
 	void MenuItem::renderRightCircle(Renderer* renderer, const Rectangle& bounds, const Color* color) const {
 		renderer->fillCircle(
-			Point(bounds.getX2() - padding - 3, bounds.getYCenter()),
+			Point(bounds.getX2() - paddingRight - 3, bounds.getYCenter()),
 			3,
 			isActive() ? &Theme::bg1 : color
 		);
@@ -108,6 +130,10 @@ namespace pizda {
 
 	RouteMenuItem::RouteMenuItem(const std::string_view text, const MenuRoute route) : _route(route) {
 		setText(text);
+	}
+
+	RouteMenuItem::RouteMenuItem(const Image* icon, const std::string_view text, const MenuRoute route) : RouteMenuItem(text, route) {
+		setIcon(icon);
 	}
 
 	MenuRoute RouteMenuItem::getRoute() const {
@@ -176,7 +202,7 @@ namespace pizda {
 		invalidate();
 	}
 
-	CloseMenuItem::CloseMenuItem(): RouteMenuItem("Close", MenuRoute::none) {
+	CloseMenuItem::CloseMenuItem(): RouteMenuItem(&Images::menuIconBack, "Close", MenuRoute::none) {
 
 	}
 

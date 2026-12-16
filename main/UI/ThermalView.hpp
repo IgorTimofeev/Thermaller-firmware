@@ -19,7 +19,9 @@ namespace pizda {
 		ironbow,
 		arctic,
 		whiteHot,
-		blackHot
+		blackHot,
+
+		maxValue = blackHot
 	};
 
 	class ThermalView : public Control {
@@ -55,16 +57,19 @@ namespace pizda {
 					Point framePosition { -1, -1 };
 					Vector2F screenPosition {};
 
-					void interpolateScreenPosition(const float factor) {
-						const auto targetPosition = framePointToScreen(framePosition);
+					void updateScreenPositionDirectly() {
+						screenPosition = framePointToScreen(framePosition);
+					}
 
+					void interpolateScreenPosition(const float factor) {
 						if (_initialized) {
+							const auto targetPosition = framePointToScreen(framePosition);
+
 							screenPosition.setX(EMAFilter::apply(screenPosition.getX(), targetPosition.getX(), factor));
 							screenPosition.setY(EMAFilter::apply(screenPosition.getY(), targetPosition.getY(), factor));
 						}
 						else {
-							screenPosition.setX(targetPosition.getX());
-							screenPosition.setY(targetPosition.getY());
+							updateScreenPositionDirectly();
 
 							_initialized = true;
 						}

@@ -7,9 +7,9 @@ namespace pizda {
 		addItems({
 			&environmentalItem,
 			&measurementItem,
+			&paletteItem,
 			&sensorItem,
-			&personalizationItem,
-			&exitItem
+			&closeItem
 		});
 
 		setSelectedIndex(0);

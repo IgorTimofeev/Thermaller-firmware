@@ -3,6 +3,7 @@
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
 
+#include "Resources/Images.hpp"
 #include "UI/Menu/MenuPage.hpp"
 #include "UI/Menu/MenuItem.hpp"
 #include "UI/Menu/MenuRoute.hpp"
@@ -28,7 +29,7 @@ namespace pizda {
 
 			AutoReflectedTemperatureSensorMenuItem autoItem {};
 			ValueReflectedTemperatureSensorMenuItem valueItem {};
-			RouteMenuItem backItem { "Back", MenuRoute::sensor };
+			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::environmental };
 
 		private:
 			static uint8_t _lastSelectedIndex;

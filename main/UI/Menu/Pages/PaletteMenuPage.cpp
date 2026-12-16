@@ -3,46 +3,68 @@
 #include <utility>
 
 #include "Thermaller.hpp"
+#include "Hardware/MLX90640/MLX90640.hpp"
 
 namespace pizda {
-	PaletteMenuItem::PaletteMenuItem(const std::string_view text, const ThermalPalette palette) : _palette(palette) {
-		setText(text);
+	PaletteTypeMenuItem::PaletteTypeMenuItem() {
+		setText("Type");
+		setIcon(&Images::menuIconPalette);
+		setVariantCount(std::to_underlying(ThermalPalette::maxValue) + 1);
+		setVariantIndex(std::to_underlying(Thermaller::getInstance().settings.palette));
 	}
 
-	ThermalPalette PaletteMenuItem::getRoute() const {
-		return _palette;
-	}
+	void PaletteTypeMenuItem::onJoystickEvent(JoystickEvent* event) {
+		VariantMenuItem::onJoystickEvent(event);
 
-	void PaletteMenuItem::onJoystickEvent(JoystickEvent* event) {
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::left && event->type != JoystickEventType::right)
 			return;
 
 		auto& th = Thermaller::getInstance();
-
-		th.settings.palette = _palette;
+		th.settings.palette = static_cast<ThermalPalette>(getVariantIndex());
 		th.settings.writeLater();
-
-		invalidate();
 	}
 
-	void PaletteMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
-		MenuItem::onRender(renderer, bounds);
-
-		if (Thermaller::getInstance().settings.palette == _palette) {
-			renderRightCircle(renderer, bounds, &Theme::green);
+	const char* PaletteTypeMenuItem::variantToString() {
+		switch (static_cast<ThermalPalette>(getVariantIndex())) {
+			case ThermalPalette::hunting: return "Hunting";
+			case ThermalPalette::ironbow: return "Ironbow";
+			case ThermalPalette::arctic: return "Arctic";
+			case ThermalPalette::whiteHot: return "White hot";
+			default: return "Black hot";
 		}
+	}
+
+	IsothermMenuItem::IsothermMenuItem() {
+		setText("Isotherm");
+		setIcon(&Images::menuIconIsotherm);
+		setMin(MLX90640::minMeasurableTemp);
+		setMax(MLX90640::maxMeasurableTemp);
+		setSmallStep(1);
+		setBigStep(5);
+		setValue(Thermaller::getInstance().settings.isotherm);
+	}
+
+	void IsothermMenuItem::onJoystickEvent(JoystickEvent* event) {
+		IntMenuItem::onJoystickEvent(event);
+
+		if (event->type != JoystickEventType::left && event->type != JoystickEventType::right)
+			return;
+
+		auto& th = Thermaller::getInstance();
+		th.settings.isotherm = getValue();
+		th.settings.writeLater();
 	}
 
 	PaletteMenuPage::PaletteMenuPage() : MenuPage("Palette") {
 		addItems({
-			&huntingItem,
-			&ironbowItem,
-			&arcticItem,
-			&whiteHotItem,
-			&blackHotItem,
+			&paletteItem,
+			&isothermItem,
+			&histogramItem,
 			&backItem
 		});
 
-		setSelectedIndex(std::to_underlying(Thermaller::getInstance().settings.palette));
+		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
+
+	uint8_t PaletteMenuPage::_lastSelectedIndex = 0;
 }

@@ -19,6 +19,9 @@ namespace pizda {
 	        constexpr static uint8_t frameWidth = 32;
 	        constexpr static uint8_t frameHeight = 24;
 
+	        constexpr static int16_t minMeasurableTemp = -40;
+	        constexpr static int16_t maxMeasurableTemp = 300;
+
     		std::array<float, frameWidth * frameHeight> frame {};
 
     		SemaphoreHandle_t frameMutex = nullptr;

@@ -12,10 +12,8 @@
 
 #include "UI/Menu/Pages/MainMenuPage.hpp"
 #include "UI/Menu/Pages/HistogramMenuPage.hpp"
-#include "UI/Menu/Pages/EmissivityMenuPage.hpp"
 #include "UI/Menu/Pages/SensorMenuPage.hpp"
 #include "UI/Menu/Pages/ReflectedTemperatureSensorMenuPage.hpp"
-#include "UI/Menu/Pages/PersonalizationMenuPage.hpp"
 #include "UI/Menu/Pages/PaletteMenuPage.hpp"
 #include "UI/Menu/Pages/SpotsMenuPage.hpp"
 #include "UI/Menu/Pages/EnvironmentalMenuPage.hpp"
@@ -57,20 +55,12 @@ namespace pizda {
 				setPage(new SensorMenuPage());
 				break;
 			}
-			case MenuRoute::emissivity: {
-				setPage(new EmissivityMenuPage());
-				break;
-			}
 			case MenuRoute::histogram: {
 				setPage(new HistogramMenuPage());
 				break;
 			}
 			case MenuRoute::reflectedTemperature: {
 				setPage(new ReflectedTemperatureSensorMenuPage());
-				break;
-			}
-			case MenuRoute::personalization: {
-				setPage(new PersonalizationMenuPage());
 				break;
 			}
 			case MenuRoute::palette: {

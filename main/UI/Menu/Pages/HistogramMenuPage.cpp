@@ -1,9 +1,11 @@
 #include "UI/Menu/Pages/HistogramMenuPage.hpp"
 #include "Thermaller.hpp"
+#include "Hardware/MLX90640/MLX90640.hpp"
 
 namespace pizda {
 	HistogramVisibleMenuItem::HistogramVisibleMenuItem() {
 		setText("Visible");
+		setIcon(&Images::menuIconEye);
 		setValue(Thermaller::getInstance().settings.histogram.visible);
 	}
 
@@ -20,6 +22,7 @@ namespace pizda {
 
 	HistogramAutoMenuItem::HistogramAutoMenuItem() {
 		setText("Auto-range");
+		setIcon(&Images::menuIconHistogramAutoRange);
 		setValue(Thermaller::getInstance().settings.histogram.rangeAuto);
 	}
 
@@ -35,14 +38,15 @@ namespace pizda {
 	}
 
 	HistogramMenuItem::HistogramMenuItem() {
-		setMin(-40);
-		setMax(300);
+		setMin(MLX90640::minMeasurableTemp);
+		setMax(MLX90640::maxMeasurableTemp);
 		setSmallStep(1);
 		setBigStep(10);
 	}
 
 	MinHistogramMenuItem::MinHistogramMenuItem() {
 		setText("Range min");
+		setIcon(&Images::menuIconHistogramMin);
 		setValue(Thermaller::getInstance().settings.histogram.rangeMin);
 	}
 
@@ -59,6 +63,7 @@ namespace pizda {
 
 	MaxHistogramMenuItem::MaxHistogramMenuItem() {
 		setText("Range max");
+		setIcon(&Images::menuIconHistogramMax);
 		setValue(Thermaller::getInstance().settings.histogram.rangeMax);
 	}
 

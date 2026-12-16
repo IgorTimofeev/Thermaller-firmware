@@ -68,9 +68,9 @@ namespace pizda {
 			
 			SettingsUISpots spots {};
 			ThermalPalette palette = ThermalPalette::hunting;
+			int16_t isotherm = 0;
 			SettingsUIMeasurementBounds measurementBounds {};
 			SettingsTemperatureUnit temperatureUnit = SettingsTemperatureUnit::celsius;
-			bool FPSCounter = false;
 
 		protected:
 			const char* getNamespace() override {
@@ -100,9 +100,9 @@ namespace pizda {
 				measurementBounds.horizontal = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 5 / 10);
 				measurementBounds.vertical = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 6 / 10);
 
-				FPSCounter = stream.readBool(_FPSCounter, false);
 				temperatureUnit = stream.readEnum<SettingsTemperatureUnit>(_temperatureUnit, SettingsTemperatureUnit::celsius);
 				palette = stream.readEnum<ThermalPalette>(_palette, ThermalPalette::hunting);
+				isotherm = stream.readInt16(_isotherm, MLX90640::maxMeasurableTemp);
 			}
 
 			void onWrite(const NVSStream& stream) override {
@@ -128,9 +128,9 @@ namespace pizda {
 				stream.writeUint8(_measurementBoundsHorizontal, measurementBounds.horizontal);
 				stream.writeUint8(_measurementBoundsVertical, measurementBounds.vertical);
 
-				stream.writeBool(_FPSCounter, FPSCounter);
 				stream.writeEnum<SettingsTemperatureUnit>(_temperatureUnit, temperatureUnit);
 				stream.writeEnum<ThermalPalette>(_palette, palette);
+				stream.writeInt16(_isotherm, isotherm);
 			}
 
 		private:
@@ -154,9 +154,9 @@ namespace pizda {
 			constexpr static auto _measurementBoundsHorizontal = "mbh";
 			constexpr static auto _measurementBoundsVertical = "mbv";
 
-			constexpr static auto _FPSCounter = "fps";
 			constexpr static auto _temperatureUnit = "tmu";
 			constexpr static auto _palette = "plt";
+			constexpr static auto _isotherm = "ist";
 
 	};
 }

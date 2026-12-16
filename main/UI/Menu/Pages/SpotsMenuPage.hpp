@@ -3,6 +3,7 @@
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
 
+#include "Resources/Images.hpp"
 #include "UI/Menu/MenuPage.hpp"
 #include "UI/Menu/MenuItem.hpp"
 #include "UI/Menu/MenuRoute.hpp"
@@ -36,7 +37,7 @@ namespace pizda {
 			SpotMinMenuItem minItem {};
 			SpotMaxMenuItem maxItem {};
 			SpotManualMenuItem manualItem {};
-			RouteMenuItem backItem { "Back", MenuRoute::main };
+			RouteMenuItem backItem { &Images::menuIconBack,"Back", MenuRoute::measurement };
 
 		private:
 			static uint8_t _lastSelectedIndex;

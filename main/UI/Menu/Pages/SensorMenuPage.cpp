@@ -6,6 +6,7 @@
 namespace pizda {
 	SampleRateMenuItem::SampleRateMenuItem() {
 		setText("Sample rate");
+		setIcon(&Images::menuIconSensorSampleRate);
 		setVariantCount(static_cast<uint8_t>(SettingsSensorSampleRate::maxValue) + 1);
 		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.sensorSampleRate));
 	}
@@ -38,6 +39,7 @@ namespace pizda {
 
 	InterpolationMenuItem::InterpolationMenuItem() {
 		setText("Interpolation");
+		setIcon(&Images::menuIconInterpolation);
 		setValue(Thermaller::getInstance().settings.interpolation);
 	}
 
