@@ -1,15 +1,15 @@
+[submodule "components/ESP-IDF-ADC-voltmeter"]
+	path = components/ESP-IDF-ADC-voltmeter
+	url = https://github.com/IgorTimofeev/ESP-IDF-ADC-voltmeter.git
 [submodule "components/YOBA"]
 	path = components/YOBA
 	url = https://github.com/IgorTimofeev/YOBA.git
-[submodule "components/ESP-IDF-NVSExtensions"]
-	path = components/ESP-IDF-NVSExtensions
-	url = https://github.com/IgorTimofeev/ESP-IDF-NVSExtensions.git
-[submodule "components/ESP-IDF-BuzzerAudio"]
-	path = components/ESP-IDF-BuzzerAudio
-	url = https://github.com/IgorTimofeev/ESP-IDF-BuzzerAudio.git
-[submodule "components/ESP-IDF-ADCVoltmeter"]
-	path = components/ESP-IDF-ADCVoltmeter
-	url = https://github.com/IgorTimofeev/ESP-IDF-ADCVoltmeter.git
-[submodule "components/ESP-IDF-EMAFilter"]
-	path = components/ESP-IDF-EMAFilter
-	url = https://github.com/IgorTimofeev/ESP-IDF-EMAFilter.git
+[submodule "components/CPP-EMA-filter"]
+	path = components/CPP-EMA-filter
+	url = https://github.com/IgorTimofeev/CPP-EMA-filter.git
+[submodule "components/ESP-IDF-buzzer-audio"]
+	path = components/ESP-IDF-buzzer-audio
+	url = https://github.com/IgorTimofeev/ESP-IDF-buzzer-audio.git
+[submodule "components/ESP-IDF-NVS-extensions"]
+	path = components/ESP-IDF-NVS-extensions
+	url = https://github.com/IgorTimofeev/ESP-IDF-NVS-extensions.git

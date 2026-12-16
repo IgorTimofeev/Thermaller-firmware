@@ -13,11 +13,10 @@ idf_component_register(
         nvs_flash
         esp_adc
         YOBA
-        ESP-IDF-NVSExtensions
-        ESP-IDF-EMAFilter
-  		ESP-IDF-PIDController
-        ESP-IDF-ADCVoltmeter
-        ESP-IDF-BuzzerAudio
+  		CPP-EMA-filter
+        ESP-IDF-NVS-extensions
+        ESP-IDF-ADC-voltmeter
+        ESP-IDF-buzzer-audio
 )
 
 component_compile_options("-frtti")
