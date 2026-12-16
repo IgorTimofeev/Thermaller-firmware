@@ -13,6 +13,3 @@
 [submodule "components/ESP-IDF-EMAFilter"]
 	path = components/ESP-IDF-EMAFilter
 	url = https://github.com/IgorTimofeev/ESP-IDF-EMAFilter.git
-[submodule "components/ESP-IDF-PIDController"]
-	path = components/ESP-IDF-PIDController
-	url = https://github.com/IgorTimofeev/ESP-IDF-PIDController.git
