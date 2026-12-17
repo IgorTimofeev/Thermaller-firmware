@@ -19,6 +19,7 @@ namespace pizda {
 			constexpr static uint8_t paddingLeft = 14;
 			constexpr static uint8_t paddingRight = paddingLeft + 6;
 			constexpr static uint8_t textOffsetFromImage = 8;
+			constexpr static uint8_t rightCircleRadius = 3;
 
 			void setIcon(const Image* value);
 
@@ -28,7 +29,7 @@ namespace pizda {
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
 			void renderIcon(Renderer* renderer, const Rectangle& bounds) const;
-			void renderRightText(Renderer* renderer, const Rectangle& bounds, const char* text) const;
+			void renderRightText(Renderer* renderer, const Rectangle& bounds, const uint8_t additionalMarginRight, const char* text) const;
 			void renderRightTextWithArrows(Renderer* renderer, const Rectangle& bounds, const char* text, bool leftEnabled, bool rightEnabled) const;
 			void renderRightCircle(Renderer* renderer, const Rectangle& bounds, const Color* color) const;
 

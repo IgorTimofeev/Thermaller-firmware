@@ -23,6 +23,7 @@ namespace pizda {
 	        constexpr static int16_t maxMeasurableTemp = 300;
 
     		std::array<float, frameWidth * frameHeight> frame {};
+    		float ambientTemperature = 0;
 
     		SemaphoreHandle_t frameMutex = nullptr;
 

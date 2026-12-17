@@ -108,14 +108,12 @@ namespace pizda {
 		// Computing reflected temperature. Ideally, it should be determined manually by known surroundings
 		// temperature like walls, floor, etc. But for approximate estimation we could use
 		// internal sensor temperature (which will be higher, ofc) and subtract ~5-12 degrees from it
-		float tr;
+		ambientTemperature = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
 
-		if (th.settings.reflectedTemperatureAuto) {
-			tr = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
-		}
-		else {
-			tr = th.settings.reflectedTemperatureValue;
-		}
+		const auto reflectedTemperature =
+			th.settings.reflectedTemperatureAuto
+			? ambientTemperature
+			: th.settings.reflectedTemperatureValue;
 
 		// Computing temperatures from raw frame data
 		xSemaphoreTake(frameMutex, portMAX_DELAY);
@@ -124,7 +122,7 @@ namespace pizda {
 			_frameData,
 			&_params,
 			static_cast<float>(th.settings.emissivityPercent) / 100.f,
-			tr,
+			reflectedTemperature,
 			frame.data()
 		);
 

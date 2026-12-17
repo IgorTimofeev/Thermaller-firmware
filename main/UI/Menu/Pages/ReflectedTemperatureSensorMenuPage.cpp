@@ -20,6 +20,17 @@ namespace pizda {
 		th.settings.writeLater();
 	}
 
+	void AutoReflectedTemperatureSensorMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
+		BoolMenuItem::onRender(renderer, bounds);
+
+		const auto& th = Thermaller::getInstance();
+
+		std::array<char, 7> text;
+		std::snprintf(text.data(), text.size(), "%d", static_cast<int16_t>(th.MLX.ambientTemperature));
+
+		renderRightText(renderer, bounds, rightCircleRadius + paddingRight, text.data());
+	}
+
 	ValueReflectedTemperatureSensorMenuItem::ValueReflectedTemperatureSensorMenuItem() {
 		setMin(-40);
 		setMax(300);

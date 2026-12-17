@@ -14,6 +14,9 @@ namespace pizda {
 			AutoReflectedTemperatureSensorMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
+
+		protected:
+			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 	};
 
 	class ValueReflectedTemperatureSensorMenuItem : public IntMenuItem {

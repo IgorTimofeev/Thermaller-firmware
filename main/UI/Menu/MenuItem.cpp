@@ -61,10 +61,10 @@ namespace pizda {
 		);
 	}
 
-	void MenuItem::renderRightText(Renderer* renderer, const Rectangle& bounds, const char* text) const {
+	void MenuItem::renderRightText(Renderer* renderer, const Rectangle& bounds, const uint8_t additionalMarginRight, const char* text) const {
 		renderer->putText(
 			Point(
-				bounds.getX2() - paddingRight - Theme::fontNormal.getWidth(text),
+				bounds.getX2() - paddingRight - additionalMarginRight - Theme::fontNormal.getWidth(text),
 				bounds.getYCenter() - Theme::fontNormal.getLineHeight() / 2
 			),
 			&Theme::fontNormal,
@@ -116,14 +116,14 @@ namespace pizda {
 			);
 		}
 		else {
-			renderRightText(renderer, bounds, text);
+			renderRightText(renderer, bounds, 0, text);
 		}
 	}
 
 	void MenuItem::renderRightCircle(Renderer* renderer, const Rectangle& bounds, const Color* color) const {
 		renderer->fillCircle(
-			Point(bounds.getX2() - paddingRight - 3, bounds.getYCenter()),
-			3,
+			Point(bounds.getX2() - paddingRight - rightCircleRadius, bounds.getYCenter()),
+			rightCircleRadius,
 			isActive() ? &Theme::bg1 : color
 		);
 	}

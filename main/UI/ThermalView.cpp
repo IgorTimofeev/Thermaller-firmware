@@ -95,12 +95,12 @@ namespace pizda {
 		std::array<char, 8> text;
 
 		// Fetching latest MLX frame. Since rendering might take a while, it would be nice to copy it
-		std::array<int16_t, th.MLX.frame.size()> frame;
 
-		// Fetching histogram data
 		int16_t histogramMinTemp = 0;
 		int16_t histogramMaxTemp = 0;
-		int32_t histogramAvgTemp = 0;
+
+		int32_t histogramAvgTempSum = 0;
+		size_t histogramAvgTempCount = 0;
 
 		{
 			int16_t histogramFrameMinTemp = std::numeric_limits<int16_t>::max();
@@ -127,19 +127,19 @@ namespace pizda {
 
 			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
 				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
-					const auto sourceTemp = th.MLX.frame[frameIndex];
+					const auto MLXTemp = th.MLX.frame[frameIndex];
 
 					// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
 					// We will mark such pixels as shitty ones and replace with average values later
-					if (std::isnan(sourceTemp)) {
-						frame[frameIndex] = _MLXShittyTemperature;
+					if (std::isnan(MLXTemp)) {
+						_frame[frameIndex] = _frameShittyTemp;
 					}
 					else {
 						// Copying source float temperature and converting it to integer value with factor of 10
 						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-						const auto frameTemp = static_cast<int16_t>(sourceTemp * 10.f);
+						const int16_t frameTemp = static_cast<int16_t>(MLXTemp * 10.f);
 
-						frame[frameIndex] = frameTemp;
+						_frame[frameIndex] = frameTemp;
 
 						// Computing histogram min / max / avg temperatures
 						if (frameTemp < histogramFrameMinTemp)
@@ -148,7 +148,8 @@ namespace pizda {
 						if (frameTemp > histogramFrameMaxTemp)
 							histogramFrameMaxTemp = frameTemp;
 
-						histogramAvgTemp += frameTemp;
+						histogramAvgTempSum += frameTemp;
+						histogramAvgTempCount++;
 
 						// Computing spots min/max temperatures
 						if (
@@ -178,12 +179,12 @@ namespace pizda {
 			xSemaphoreGive(th.MLX.frameMutex);
 
 			// Computing average temperature
-			histogramAvgTemp /= frame.size();
+			histogramAvgTempSum /= histogramAvgTempCount;
 
 			// Replacing all shitty pixels with computed average value
-			for (auto& i : frame) {
-				if (i == _MLXShittyTemperature) {
-					i = static_cast<int16_t>(histogramAvgTemp);
+			for (auto& i : _frame) {
+				if (i == _frameShittyTemp) {
+					i = static_cast<int16_t>(histogramAvgTempSum);
 				}
 			}
 
@@ -249,15 +250,15 @@ namespace pizda {
 				//
 				// But we can replace this shit with LUT of weights and use integers for faster rendering
 				// The final interpolated temperature values will be shifted using >> 8 to get rid of 256
-				static const uint16_t weightsP[_MLXFramePixelSize] = { 0, 26, 51, 77, 102, 128, 154, 179, 205, 230 }; // ratio * 256
-				static const uint16_t weightsN[_MLXFramePixelSize] = { 256, 230, 205, 179, 154, 128, 102, 77, 51, 26 }; // (1 - ratio) * 256
+				static const uint16_t weightsP[_framePixelSize] = { 0, 26, 51, 77, 102, 128, 154, 179, 205, 230 }; // ratio * 256
+				static const uint16_t weightsN[_framePixelSize] = { 256, 230, 205, 179, 154, 128, 102, 77, 51, 26 }; // (1 - ratio) * 256
 
 				// Copying entire frame to get rid of range checks in loop
 				int16_t interpolationFrame[MLX90640::frameHeight + 1][MLX90640::frameWidth + 1];
 
 				for (uint8_t y = 0; y < MLX90640::frameHeight; ++y) {
 				    for (uint8_t x = 0; x < MLX90640::frameWidth; ++x) {
-				        interpolationFrame[y][x] = frame[y * MLX90640::frameWidth + x];
+				        interpolationFrame[y][x] = _frame[y * MLX90640::frameWidth + x];
 				    }
 
 				    // Duplicating last column
@@ -271,15 +272,15 @@ namespace pizda {
 
 				// Interpolation itself
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					const int32_t screenX11 = x2 - frameY * _MLXFramePixelSize;
+					const int32_t screenX11 = x2 - frameY * _framePixelSize;
 
-				    for (uint8_t subPixelY = 0; subPixelY < _MLXFramePixelSize; ++subPixelY) {
+				    for (uint8_t subPixelY = 0; subPixelY < _framePixelSize; ++subPixelY) {
 				    	// Taking weights for current row
 				        const auto weightYN = weightsN[subPixelY];
 				        const auto weightYP = weightsP[subPixelY];
 
 				        for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-				        	const int32_t screenY11 = y2 - frameX * _MLXFramePixelSize;
+				        	const int32_t screenY11 = y2 - frameX * _framePixelSize;
 
 				        	// Taking 4 adjacent points
 				            const int32_t t11 = interpolationFrame[frameY][frameX];
@@ -298,7 +299,7 @@ namespace pizda {
 				        	const int32_t col1 = (t11 * weightYN + t12 * weightYP) >> 8;
 				        	const int32_t col2 = (t21 * weightYN + t22 * weightYP) >> 8;
 
-				            for (uint8_t subPixelX = 0; subPixelX < _MLXFramePixelSize; ++subPixelX) {
+				            for (uint8_t subPixelX = 0; subPixelX < _framePixelSize; ++subPixelX) {
 				            	const auto interpolatedTemperature = static_cast<int16_t>((col1 * weightsN[subPixelX] + col2 * weightsP[subPixelX]) >> 8);
 
 				            	renderer->setPixel(
@@ -312,17 +313,17 @@ namespace pizda {
 			}
 			// Blazingly 🔥 fast 🚀 as diarrhea, HOLD THIS
 			else {
-				Rectangle pBounds { 0, 0, _MLXFramePixelSize, _MLXFramePixelSize};
+				Rectangle pBounds { 0, 0, _framePixelSize, _framePixelSize};
 
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					pBounds.setX(x2 - _MLXFramePixelSize - frameY * _MLXFramePixelSize);
+					pBounds.setX(x2 - _framePixelSize - frameY * _framePixelSize);
 
 					for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-						pBounds.setY(y2 - _MLXFramePixelSize - frameX * _MLXFramePixelSize);
+						pBounds.setY(y2 - _framePixelSize - frameX * _framePixelSize);
 
 						renderer->fillRectangle(
 							pBounds,
-							getTemperatureColor(frame[frameY * MLX90640::frameWidth + frameX])
+							getTemperatureColor(_frame[frameY * MLX90640::frameWidth + frameX])
 						);
 					}
 				}
@@ -479,8 +480,8 @@ namespace pizda {
 		{
 			// Bounds
 			if (th.settings.spots.min || th.settings.spots.max) {
-				const uint16_t measurementBoundsWidth = th.settings.measurementBounds.vertical * _MLXFramePixelSize;
-				const uint16_t measurementBoundsHeight = th.settings.measurementBounds.horizontal * _MLXFramePixelSize;
+				const uint16_t measurementBoundsWidth = th.settings.measurementBounds.vertical * _framePixelSize;
+				const uint16_t measurementBoundsHeight = th.settings.measurementBounds.horizontal * _framePixelSize;
 				const int32_t measurementBoundsX = center.getX() - measurementBoundsWidth / 2;
 				const int32_t measurementBoundsY = center.getY() - measurementBoundsHeight / 2;
 				const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
@@ -513,7 +514,7 @@ namespace pizda {
 			}
 
 			// Spots
-			const auto renderSpot = [renderer, &frame, &text](const Spot& spot, const Color* textColor) {
+			const auto renderSpot = [renderer, &text, this](const Spot& spot, const Color* textColor) {
 				constexpr static uint8_t crossThickness = 2;
 				constexpr static uint8_t crossLength = crossThickness * 4;
 
@@ -549,7 +550,7 @@ namespace pizda {
 				constexpr static uint8_t labelCornerRadius = 0;
 
 				const auto frameTemperatureC =
-					static_cast<float>(frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
+					static_cast<float>(_frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
 					/ 10.f;
 
 				std::snprintf(
@@ -616,11 +617,11 @@ namespace pizda {
 	}
 
 	int32_t ThermalView::frameXToScreen(const uint8_t frameX) {
-		return Config::Display::resolution.getWidth() - _MLXFramePixelSize / 2 - frameX * _MLXFramePixelSize;
+		return Config::Display::resolution.getWidth() - _framePixelSize / 2 - frameX * _framePixelSize;
 	}
 
 	int32_t ThermalView::frameYToScreen(const uint8_t frameY) {
-		return Config::Display::resolution.getHeight() - _MLXFramePixelSize / 2 - frameY * _MLXFramePixelSize;
+		return Config::Display::resolution.getHeight() - _framePixelSize / 2 - frameY * _framePixelSize;
 	}
 
 	Point ThermalView::framePointToScreen(const Point& framePosition) {
