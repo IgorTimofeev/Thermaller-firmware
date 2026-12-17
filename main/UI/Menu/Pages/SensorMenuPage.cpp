@@ -37,6 +37,33 @@ namespace pizda {
 		}
 	}
 
+	ModeMenuItem::ModeMenuItem() {
+		setText("Mode");
+		setIcon(&Images::menuIconSensorMode);
+		setVariantCount(static_cast<uint8_t>(SettingsSensorMode::maxValue) + 1);
+		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.sensorMode));
+	}
+
+	void ModeMenuItem::onJoystickEvent(JoystickEvent* event) {
+		VariantMenuItem::onJoystickEvent(event);
+
+		if (event->type != JoystickEventType::left && event->type != JoystickEventType::right)
+			return;
+
+		auto& th = Thermaller::getInstance();
+		th.settings.sensorMode = static_cast<SettingsSensorMode>(getVariantIndex());
+		th.settings.writeLater();
+
+		th.MLX.setModeFromSettings();
+	}
+
+	const char* ModeMenuItem::variantToString() {
+		switch (static_cast<SettingsSensorMode>(getVariantIndex())) {
+			case SettingsSensorMode::chess: return "Chess";
+			default: return "Interleaved";
+		}
+	}
+
 	InterpolationMenuItem::InterpolationMenuItem() {
 		setText("Interpolation");
 		setIcon(&Images::menuIconInterpolation);
@@ -57,6 +84,7 @@ namespace pizda {
 	SensorMenuPage::SensorMenuPage() : MenuPage("Sensor") {
 		addItems({
 			&sampleRateItem,
+			&modeItem,
 			&interpolationItem,
 			&backItem
 		});

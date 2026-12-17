@@ -45,9 +45,9 @@ namespace pizda {
 		}
 
 		MLX90640_SetResolution(_slaveAddress, MLX90640_RESOLUTION_16_BIT);
-		MLX90640_SetChessMode(_slaveAddress);
 
 		setRefreshRateFromSettings();
+		setModeFromSettings();
 	}
 
 	void MLX90640::setRefreshRateFromSettings() {
@@ -83,6 +83,20 @@ namespace pizda {
 		}
 
 		MLX90640_SetRefreshRate(_slaveAddress, refreshRateValue);
+	}
+
+	void MLX90640::setModeFromSettings() {
+		const auto& th = Thermaller::getInstance();
+
+		switch (th.settings.sensorMode) {
+			case SettingsSensorMode::chess:
+				MLX90640_SetChessMode(_slaveAddress);
+				break;
+
+			default:
+				MLX90640_SetInterleavedMode(_slaveAddress);
+				break;
+		}
 	}
 
 	void MLX90640::tick() {

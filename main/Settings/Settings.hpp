@@ -24,6 +24,13 @@ namespace pizda {
 		maxValue = hz64
 	};
 
+	enum class SettingsSensorMode : uint8_t {
+		chess,
+		interleaved,
+
+		maxValue = interleaved
+	};
+
 	enum class SettingsTemperatureUnit : uint8_t {
 		celsius,
 		fahrenheit,
@@ -56,6 +63,7 @@ namespace pizda {
 	class Settings : public NVSSettings {
 		public:
 			SettingsSensorSampleRate sensorSampleRate = SettingsSensorSampleRate::hz32;
+			SettingsSensorMode sensorMode = SettingsSensorMode::chess;
 
 			bool reflectedTemperatureAuto = false;
 			int16_t reflectedTemperatureValue = 0;
@@ -80,6 +88,7 @@ namespace pizda {
 			void onRead(const NVSStream& stream) override {
 				// Sensor
 				sensorSampleRate = stream.readEnum<SettingsSensorSampleRate>(_sensorSampleRate, SettingsSensorSampleRate::hz32);
+				sensorMode = stream.readEnum<SettingsSensorMode>(_sensorMode, SettingsSensorMode::chess);
 
 				reflectedTemperatureAuto = stream.readBool(_reflectedTemperatureAuto, true);
 				reflectedTemperatureValue = stream.readInt16(_reflectedTemperatureValue, 26);
@@ -108,6 +117,7 @@ namespace pizda {
 			void onWrite(const NVSStream& stream) override {
 				// Sensor
 				stream.writeEnum<SettingsSensorSampleRate>(_sensorSampleRate, sensorSampleRate);
+				stream.writeEnum<SettingsSensorMode>(_sensorMode, sensorMode);
 
 				stream.writeBool(_reflectedTemperatureAuto, reflectedTemperatureAuto);
 				stream.writeInt16(_reflectedTemperatureValue, reflectedTemperatureValue);
@@ -135,6 +145,7 @@ namespace pizda {
 
 		private:
 			constexpr static auto _sensorSampleRate = "ssr";
+			constexpr static auto _sensorMode = "smd";
 
 			constexpr static auto _reflectedTemperatureAuto = "rta";
 			constexpr static auto _reflectedTemperatureValue = "rtv";

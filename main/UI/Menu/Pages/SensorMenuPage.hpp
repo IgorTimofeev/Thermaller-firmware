@@ -19,6 +19,16 @@ namespace pizda {
 			const char* variantToString() override;
 	};
 
+	class ModeMenuItem : public VariantMenuItem {
+		public:
+			ModeMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+
+		protected:
+			const char* variantToString() override;
+	};
+
 	class InterpolationMenuItem : public BoolMenuItem {
 		public:
 			InterpolationMenuItem();
@@ -31,6 +41,7 @@ namespace pizda {
 			SensorMenuPage();
 
 			SampleRateMenuItem sampleRateItem {};
+			ModeMenuItem modeItem {};
 			InterpolationMenuItem interpolationItem {};
 			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
 

@@ -1,5 +1,5 @@
 ﻿// This file was generated automatically and does not require manual editing.
-// If you need a conversion tool, here is a link: https://github.com/IgorTimofeev/YOBAResourceConverter
+// If you need a conversion tool, here is a link: https://github.com/IgorTimofeev/YOBA-resource-converter
 
 #pragma once
 
@@ -22,6 +22,7 @@
 #include "Resources/Images/MenuIconReflectedTemperatureAutoImage.hpp"
 #include "Resources/Images/MenuIconReflectedTemperatureManualImage.hpp"
 #include "Resources/Images/MenuIconSensorImage.hpp"
+#include "Resources/Images/MenuIconSensorModeImage.hpp"
 #include "Resources/Images/MenuIconSensorSampleRateImage.hpp"
 #include "Resources/Images/MenuIconSpotsImage.hpp"
 #include "Resources/Images/MenuIconSpotsManualImage.hpp"
@@ -52,6 +53,7 @@ namespace pizda {
 			constexpr static MenuIconReflectedTemperatureAutoImage menuIconReflectedTemperatureAuto {};
 			constexpr static MenuIconReflectedTemperatureManualImage menuIconReflectedTemperatureManual {};
 			constexpr static MenuIconSensorImage menuIconSensor {};
+			constexpr static MenuIconSensorModeImage menuIconSensorMode {};
 			constexpr static MenuIconSensorSampleRateImage menuIconSensorSampleRate {};
 			constexpr static MenuIconSpotsImage menuIconSpots {};
 			constexpr static MenuIconSpotsManualImage menuIconSpotsManual {};
