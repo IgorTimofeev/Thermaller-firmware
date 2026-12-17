@@ -82,7 +82,7 @@ namespace pizda {
 				public:
 					constexpr static uint32_t I2CFrequencyHz = 800'000;
 
-					constexpr static bool useDumpedEEPROMData = true;
+					constexpr static bool useDumpedEEPROMData = false;
 
 					constexpr static uint16_t dumpedEEPROMData[832] {
 						0x00B5, 0x799F, 0x0000, 0x2061, 0x0005, 0x0320, 0x03E0, 0x100D, 0x9C52, 0x018B, 0x0499, 0x0000, 0x1901, 0x0000, 0x0000, 0xBE33,
