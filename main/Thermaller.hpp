@@ -2,6 +2,7 @@
 
 #include <esp_log.h>
 #include <esp_adc/adc_oneshot.h>
+#include <array>
 
 #include <YOBA/Core.hpp>
 #include <YOBA/Rendering.hpp>
@@ -63,6 +64,9 @@ namespace pizda {
 			ThermalView thermalView {};
 			GalleryView galleryView {};
 			Menu* menu = nullptr;
+
+			std::array<int16_t, MLX90640::frameWidth * MLX90640::frameHeight> frame {};
+			bool normalMode = true;
 
 			constexpr static uint32_t FPSIntervalUs = 500'000;
 			int64_t FPSTimeUs = 0;

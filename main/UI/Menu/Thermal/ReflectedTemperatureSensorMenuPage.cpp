@@ -1,4 +1,4 @@
-#include "UI/Menu/Pages/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/Thermal/ReflectedTemperatureSensorMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -12,7 +12,7 @@ namespace pizda {
 	void AutoReflectedTemperatureSensorMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();

@@ -1,4 +1,4 @@
-#include "UI/Menu/Pages/SpotsMenuPage.hpp"
+#include "UI/Menu/Thermal/SpotsMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -12,7 +12,7 @@ namespace pizda {
 	void SpotMinMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();
@@ -29,7 +29,7 @@ namespace pizda {
 	void SpotMaxMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();
@@ -46,7 +46,7 @@ namespace pizda {
 	void SpotManualMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();

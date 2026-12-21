@@ -66,6 +66,16 @@ namespace pizda {
 			CloseMenuItem();
 	};
 
+	class CallbackMenuItem : public MenuItem {
+		public:
+			void setCallback(const std::function<void()>& callback);
+
+			void onJoystickEvent(JoystickEvent* event) override;
+
+		private:
+			std::function<void()> _callback = nullptr;
+	};
+
 	class IntMenuItem : public MenuItem {
 		public:
 			void onJoystickEvent(JoystickEvent* event) override;

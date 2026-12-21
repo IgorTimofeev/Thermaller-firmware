@@ -5,14 +5,17 @@
 namespace pizda {
 	enum class MenuRoute : uint8_t {
 		none,
-		main,
-		sensor,
-		histogram,
-		reflectedTemperature,
-		environmental,
-		palette,
-		spots,
-		measurement,
-		measurementBounds
+
+		thermal,
+		thermalSensor,
+		thermalHistogram,
+		thermalReflectedTemperature,
+		thermalEnvironmental,
+		thermalPalette,
+		thermalSpots,
+		thermalMeasurement,
+		thermalMeasurementBounds,
+
+		gallery
 	};
 }

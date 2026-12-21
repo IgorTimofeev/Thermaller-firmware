@@ -138,7 +138,7 @@ namespace pizda {
 	}
 
 	void RouteMenuItem::onJoystickEvent(JoystickEvent* event) {
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		Application::getCurrent()->invokeLater([this] {
@@ -163,7 +163,7 @@ namespace pizda {
 	}
 
 	void MenuRouteMenuItem::onJoystickEvent(JoystickEvent* event) {
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		Application::getCurrent()->invokeLater([this] {
@@ -226,6 +226,20 @@ namespace pizda {
 
 	CloseMenuItem::CloseMenuItem(): MenuRouteMenuItem(&Images::menuIconBack, "Close", MenuRoute::none) {
 
+	}
+
+	void CallbackMenuItem::setCallback(const std::function<void()>& callback) {
+		_callback = callback;
+	}
+
+	void CallbackMenuItem::onJoystickEvent(JoystickEvent* event) {
+		MenuItem::onJoystickEvent(event);
+
+		if (event->type != JoystickEventType::release)
+			return;
+
+		if (_callback)
+			_callback();
 	}
 
 	void IntMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -300,7 +314,7 @@ namespace pizda {
 	}
 
 	void BoolMenuItem::onJoystickEvent(JoystickEvent* event) {
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		_value = !_value;

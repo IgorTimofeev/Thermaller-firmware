@@ -36,7 +36,7 @@ namespace pizda {
 			GalleryView();
 			~GalleryView() override;
 
-			void onSelected();
+			void updateList();
 
 		protected:
 			void onEventBeforeChildren(Event* event) override;
@@ -47,9 +47,9 @@ namespace pizda {
 			constexpr static uint8_t itemsPerColumn = 5;
 			constexpr static uint8_t itemsPerPage = itemsPerRow * itemsPerColumn;
 
+			static int32_t _lastSelectedIndex;
+
 			TextView _title {};
 			WrapLayout _itemsLayout {};
-
-			void updateList();
 	};
 }

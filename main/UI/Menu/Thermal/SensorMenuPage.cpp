@@ -1,4 +1,4 @@
-#include "UI/Menu/Pages/SensorMenuPage.hpp"
+#include "UI/Menu/Thermal/SensorMenuPage.hpp"
 
 #include "Settings/Settings.hpp"
 #include "Thermaller.hpp"
@@ -73,7 +73,7 @@ namespace pizda {
 	void InterpolationMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();

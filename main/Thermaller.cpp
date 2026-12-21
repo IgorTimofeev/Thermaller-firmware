@@ -186,16 +186,18 @@ namespace pizda {
 	void Thermaller::setRoute(const Route route) {
 		_route = route;
 
-		routeLayout.removeChildren();
+		routeLayout.removeAndDeleteChildren();
 
 		switch (_route) {
 			case Route::thermal: {
-				routeLayout += &thermalView;
+				routeLayout += new ThermalView();
 				break;
 			}
 			case Route::gallery: {
-				routeLayout += &galleryView;
-				galleryView.onSelected();
+				const auto gallery = new GalleryView();
+				gallery->updateList();
+				routeLayout += gallery;
+
 				break;
 			}
 		}

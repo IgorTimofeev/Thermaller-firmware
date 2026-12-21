@@ -43,7 +43,7 @@ namespace pizda {
 			SampleRateMenuItem sampleRateItem {};
 			ModeMenuItem modeItem {};
 			InterpolationMenuItem interpolationItem {};
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::thermal };
 
 		private:
 			static uint8_t _lastSelectedIndex;

@@ -1,4 +1,4 @@
-#include "UI/Menu/Pages/MeasurementMenuPage.hpp"
+#include "UI/Menu/Thermal/MeasurementMenuPage.hpp"
 #include "Settings/Settings.hpp"
 #include "Thermaller.hpp"
 

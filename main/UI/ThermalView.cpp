@@ -49,17 +49,26 @@ namespace pizda {
 		};
 
 		if (joystickEvent->type == JoystickEventType::release) {
-			_shutterTimeUs = esp_timer_get_time();
+			if (th.normalMode) {
+				_shutterTimeUs = esp_timer_get_time();
+				th.audioPlayer.play(&Sounds::shutter);
 
-			th.audioPlayer.play(&Sounds::shutter);
+				const auto ptr = reinterpret_cast<const uint8_t*>(th.frame.data());
+				Filesystem::writeNextFile({ ptr, th.frame.size() * sizeof(int16_t) });
+			}
+			else {
+				th.normalMode = true;
+				th.audioPlayer.play(&Sounds::feedback);
 
-			const auto ptr = reinterpret_cast<const uint8_t*>(_frame.data());
-			Filesystem::writeNextFile({ ptr, _frame.size() * sizeof(int16_t) });
+				Application::getCurrent()->invokeLater([] {
+					Thermaller::getInstance().setRoute(Route::gallery);
+				});
+			}
 
 			event->setHandled(true);
 		}
 		else if (joystickEvent->type == JoystickEventType::hold) {
-			th.setMenuRoute(MenuRoute::main);
+			th.setMenuRoute(MenuRoute::thermal);
 
 			th.audioPlayer.play(&Sounds::feedback);
 			event->setHandled(true);
@@ -148,18 +157,18 @@ namespace pizda {
 					// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
 					// We will mark such pixels as shitty ones and replace with average values later
 					if (std::isnan(MLXTemp)) {
-						if (_copyFrame)
-							_frame[frameIndex] = _frameShittyTemp;
+						if (th.normalMode)
+							th.frame[frameIndex] = _frameShittyTemp;
 					}
 					else {
 						// Copying source float temperature and converting it to integer value with factor of 10
 						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-						if (_copyFrame) {
+						if (th.normalMode) {
 							frameTemp = static_cast<int16_t>(MLXTemp * 10.f);
-							_frame[frameIndex] = frameTemp;
+							th.frame[frameIndex] = frameTemp;
 						}
 						else {
-							frameTemp = _frame[frameIndex];
+							frameTemp = th.frame[frameIndex];
 						}
 
 						// Computing histogram min / max / avg temperatures
@@ -203,7 +212,7 @@ namespace pizda {
 			histogramAvgTempSum /= histogramAvgTempCount;
 
 			// Replacing all shitty pixels with computed average value
-			for (auto& i : _frame) {
+			for (auto& i : th.frame) {
 				if (i == _frameShittyTemp) {
 					i = static_cast<int16_t>(histogramAvgTempSum);
 				}
@@ -271,7 +280,7 @@ namespace pizda {
 
 				for (uint8_t y = 0; y < MLX90640::frameHeight; ++y) {
 				    for (uint8_t x = 0; x < MLX90640::frameWidth; ++x) {
-				        interpolationFrame[y][x] = _frame[y * MLX90640::frameWidth + x];
+				        interpolationFrame[y][x] = th.frame[y * MLX90640::frameWidth + x];
 				    }
 
 				    // Duplicating last column
@@ -336,7 +345,7 @@ namespace pizda {
 
 						renderer->fillRectangle(
 							pBounds,
-							getTemperatureColor(_frame[frameY * MLX90640::frameWidth + frameX])
+							getTemperatureColor(th.frame[frameY * MLX90640::frameWidth + frameX])
 						);
 					}
 				}
@@ -500,7 +509,7 @@ namespace pizda {
 				const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
 				const int32_t measurementBoundsY2 = measurementBoundsY + measurementBoundsHeight - 1;
 
-				if (th.menu && th.menu->getRoute() == MenuRoute::measurementBounds) {
+				if (th.menu && th.menu->getRoute() == MenuRoute::thermalMeasurementBounds) {
 					renderer->strokeRectangle(
 						Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
 						&Theme::fg6
@@ -527,7 +536,7 @@ namespace pizda {
 			}
 
 			// Spots
-			const auto renderSpot = [renderer, &text, this](const Spot& spot, const Color* textColor) {
+			const auto renderSpot = [renderer, &text, &th](const Spot& spot, const Color* textColor) {
 				constexpr static uint8_t crossThickness = 2;
 				constexpr static uint8_t crossLength = crossThickness * 4;
 
@@ -563,7 +572,7 @@ namespace pizda {
 				constexpr static uint8_t labelCornerRadius = 0;
 
 				const auto frameTemperatureC =
-					static_cast<float>(_frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
+					static_cast<float>(th.frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
 					/ 10.f;
 
 				std::snprintf(

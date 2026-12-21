@@ -1,4 +1,4 @@
-#include "UI/Menu/Pages/HistogramMenuPage.hpp"
+#include "UI/Menu/Thermal/HistogramMenuPage.hpp"
 #include "Thermaller.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
 
@@ -12,7 +12,7 @@ namespace pizda {
 	void HistogramVisibleMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();
@@ -29,7 +29,7 @@ namespace pizda {
 	void HistogramAutoMenuItem::onJoystickEvent(JoystickEvent* event) {
 		BoolMenuItem::onJoystickEvent(event);
 
-		if (event->type != JoystickEventType::press)
+		if (event->type != JoystickEventType::release)
 			return;
 
 		auto& th = Thermaller::getInstance();

@@ -1,4 +1,4 @@
-#include "UI/Menu/Pages/EnvironmentalMenuPage.hpp"
+#include "UI/Menu/Thermal/EnvironmentalMenuPage.hpp"
 #include "Settings/Settings.hpp"
 #include "Thermaller.hpp"
 

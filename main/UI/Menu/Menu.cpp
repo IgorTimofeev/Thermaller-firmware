@@ -10,15 +10,16 @@
 #include "UI/Menu/MenuRoute.hpp"
 #include "UI/Menu/MenuItem.hpp"
 
-#include "UI/Menu/Pages/MainMenuPage.hpp"
-#include "UI/Menu/Pages/HistogramMenuPage.hpp"
-#include "UI/Menu/Pages/SensorMenuPage.hpp"
-#include "UI/Menu/Pages/ReflectedTemperatureSensorMenuPage.hpp"
-#include "UI/Menu/Pages/PaletteMenuPage.hpp"
-#include "UI/Menu/Pages/SpotsMenuPage.hpp"
-#include "UI/Menu/Pages/EnvironmentalMenuPage.hpp"
-#include "UI/Menu/Pages/MeasurementMenuPage.hpp"
-#include "UI/Menu/Pages/MeasurementBoundsMenuPage.hpp"
+#include "UI/Menu/Thermal/ThermalMenuPage.hpp"
+#include "UI/Menu/Thermal/HistogramMenuPage.hpp"
+#include "UI/Menu/Thermal/SensorMenuPage.hpp"
+#include "UI/Menu/Thermal/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/Thermal/PaletteMenuPage.hpp"
+#include "UI/Menu/Thermal/SpotsMenuPage.hpp"
+#include "UI/Menu/Thermal/EnvironmentalMenuPage.hpp"
+#include "UI/Menu/Thermal/MeasurementMenuPage.hpp"
+#include "UI/Menu/Thermal/MeasurementBoundsMenuPage.hpp"
+#include "UI/Menu/Gallery/GalleryMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -47,40 +48,44 @@ namespace pizda {
 		_route = route;
 
 		switch (_route) {
-			case MenuRoute::main: {
-				setPage(new MainMenuPage());
+			case MenuRoute::thermal: {
+				setPage(new ThermalMenuPage());
 				break;
 			}
-			case MenuRoute::sensor: {
+			case MenuRoute::thermalSensor: {
 				setPage(new SensorMenuPage());
 				break;
 			}
-			case MenuRoute::histogram: {
+			case MenuRoute::thermalHistogram: {
 				setPage(new HistogramMenuPage());
 				break;
 			}
-			case MenuRoute::reflectedTemperature: {
+			case MenuRoute::thermalReflectedTemperature: {
 				setPage(new ReflectedTemperatureSensorMenuPage());
 				break;
 			}
-			case MenuRoute::palette: {
+			case MenuRoute::thermalPalette: {
 				setPage(new PaletteMenuPage());
 				break;
 			}
-			case MenuRoute::spots: {
+			case MenuRoute::thermalSpots: {
 				setPage(new SpotsMenuPage());
 				break;
 			}
-			case MenuRoute::environmental: {
+			case MenuRoute::thermalEnvironmental: {
 				setPage(new EnvironmentalMenuPage());
 				break;
 			}
-			case MenuRoute::measurement: {
+			case MenuRoute::thermalMeasurement: {
 				setPage(new MeasurementMenuPage());
 				break;
 			}
-			case MenuRoute::measurementBounds: {
+			case MenuRoute::thermalMeasurementBounds: {
 				setPage(new MeasurementBoundsMenuPage());
+				break;
+			}
+			case MenuRoute::gallery: {
+				setPage(new GalleryMenuPage());
 				break;
 			}
 			default: break;

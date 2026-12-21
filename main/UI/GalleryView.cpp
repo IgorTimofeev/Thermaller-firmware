@@ -1,5 +1,6 @@
 #include <esp_log.h>
 #include <algorithm>
+#include <ranges>
 
 #include "UI/GalleryView.hpp"
 #include "Settings/Filesystem.hpp"
@@ -12,7 +13,7 @@ namespace pizda {
 	}
 
 	void GalleryItem::setup(const std::string_view pathValue) {
-		ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
+		// ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
 
 		path = pathValue;
 
@@ -82,13 +83,13 @@ namespace pizda {
 		*this += &_title;
 	}
 
+	int32_t GalleryView::_lastSelectedIndex = 0;
+
 	GalleryView::~GalleryView() {
+		_lastSelectedIndex = getSelectedIndex();
+
 		for (const auto child : _itemsLayout)
 			delete child;
-	}
-
-	void GalleryView::onSelected() {
-		updateList();
 	}
 
 	void GalleryView::onEventBeforeChildren(Event* event) {
@@ -99,39 +100,45 @@ namespace pizda {
 		if (!je)
 			return;
 
-		event->setHandled(true);
-
 		auto& th = Thermaller::getInstance();
 
 		if (je->type == JoystickEventType::hold) {
-			th.setMenuRoute(MenuRoute::main);
-
-			th.audioPlayer.play(&Sounds::feedback);
+			th.setMenuRoute(MenuRoute::gallery);
 		}
 		else if (je->type == JoystickEventType::left) {
 			if (getSelectedIndex() % itemsPerRow > 0) {
 				setSelectedIndex(getSelectedIndex() - 1);
-				th.audioPlayer.play(&Sounds::feedback);
 			}
 		}
 		else if (je->type == JoystickEventType::right) {
 			if (getSelectedIndex() % itemsPerRow < itemsPerRow - 1) {
-				setSelectedIndex(getSelectedIndex() - 1);
-				th.audioPlayer.play(&Sounds::feedback);
+				setSelectedIndex(getSelectedIndex() + 1);
 			}
 		}
 		else if (je->type == JoystickEventType::down) {
 			if (_itemsLayout.getChildrenCount() - getSelectedIndex() > itemsPerRow) {
 				setSelectedIndex(getSelectedIndex() + itemsPerRow);
-				th.audioPlayer.play(&Sounds::feedback);
 			}
 		}
 		else if (je->type == JoystickEventType::up) {
 			if (getSelectedIndex() >= itemsPerRow) {
 				setSelectedIndex(getSelectedIndex() - itemsPerRow);
-				th.audioPlayer.play(&Sounds::feedback);
 			}
 		}
+		else if (je->type == JoystickEventType::release) {
+			const auto galleryItem = dynamic_cast<GalleryItem*>(getSelectedItem());
+
+			std::ranges::copy(galleryItem->frame, th.frame.begin());
+
+			th.normalMode = false;
+
+			Application::getCurrent()->invokeLater([&th] {
+				th.setRoute(Route::thermal);
+			});
+		}
+
+		th.audioPlayer.play(&Sounds::feedback);
+		event->setHandled(true);
 	}
 
 	void GalleryView::updateList() {
@@ -155,6 +162,6 @@ namespace pizda {
 			}
 		}
 
-		setSelectedIndex(0);
+		setSelectedIndex(std::min<int32_t>(_lastSelectedIndex, _itemsLayout.getChildrenCount() - 1));
 	}
 }
