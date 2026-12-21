@@ -72,6 +72,8 @@ namespace pizda {
 		// Settings come first
 		settings.read();
 
+		Filesystem::setup();
+
 		// I2C
 		{
 			i2c_master_bus_config_t bus {};
@@ -142,7 +144,8 @@ namespace pizda {
 		application.setRenderer(&renderer);
 		application.setBackgroundColor(&Theme::bg1);
 
-		application += &thermalView;
+		application += &routeLayout;
+		setRoute(Route::thermal);
 
 		// -------------------------------- Main loop --------------------------------
 
@@ -180,7 +183,25 @@ namespace pizda {
 		}
 	}
 
-	void Thermaller::setRoute(const MenuRoute route) {
+	void Thermaller::setRoute(const Route route) {
+		_route = route;
+
+		routeLayout.removeChildren();
+
+		switch (_route) {
+			case Route::thermal: {
+				routeLayout += &thermalView;
+				break;
+			}
+			case Route::gallery: {
+				routeLayout += &galleryView;
+				galleryView.onSelected();
+				break;
+			}
+		}
+	}
+
+	void Thermaller::setMenuRoute(const MenuRoute route) {
 		if (route == MenuRoute::none) {
 			if (menu) {
 				// Animation

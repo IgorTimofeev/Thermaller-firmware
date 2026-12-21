@@ -5,6 +5,8 @@
 namespace pizda {
 	MainMenuPage::MainMenuPage() : MenuPage("Settings") {
 		addItems({
+			&galleryItem,
+			&thermalItem,
 			&environmentalItem,
 			&paletteItem,
 			&measurementItem,

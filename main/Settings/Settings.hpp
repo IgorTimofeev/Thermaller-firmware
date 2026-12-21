@@ -80,6 +80,20 @@ namespace pizda {
 			SettingsUIMeasurementBounds measurementBounds {};
 			SettingsTemperatureUnit temperatureUnit = SettingsTemperatureUnit::celsius;
 
+			std::span<const RGB565Color> getPaletteSpan() const {
+				std::span<const RGB565Color> result;
+
+				switch (palette) {
+					case ThermalPalette::hunting: result = Theme::thermalPaletteHunting; break;
+					case ThermalPalette::ironbow: result = Theme::thermalPaletteIronbow; break;
+					case ThermalPalette::arctic: result = Theme::thermalPaletteArctic ; break;
+					case ThermalPalette::whiteHot: result = Theme::thermalPaletteWhiteHot; break;
+					case ThermalPalette::blackHot: result = Theme::thermalPaletteBlackHot; break;
+				}
+
+				return result;
+			}
+
 		protected:
 			const char* getNamespace() override {
 				return "ms";

@@ -12,6 +12,7 @@
 #include "UI/Theme.hpp"
 #include "Resources/Sounds.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
+#include "Settings/Filesystem.hpp"
 
 namespace pizda {
 	ThermalView::ThermalView() {
@@ -48,20 +49,17 @@ namespace pizda {
 		};
 
 		if (joystickEvent->type == JoystickEventType::release) {
-			if (_copyFrame) {
-				_copyFrame = false;
-				_shutterTimeUs = esp_timer_get_time();
+			_shutterTimeUs = esp_timer_get_time();
 
-				th.audioPlayer.play(&Sounds::shutter);
-			}
-			else {
-				_copyFrame = true;
-			}
+			th.audioPlayer.play(&Sounds::shutter);
+
+			const auto ptr = reinterpret_cast<const uint8_t*>(_frame.data());
+			Filesystem::writeNextFile({ ptr, _frame.size() * sizeof(int16_t) });
 
 			event->setHandled(true);
 		}
 		else if (joystickEvent->type == JoystickEventType::hold) {
-			th.setRoute(MenuRoute::main);
+			th.setMenuRoute(MenuRoute::main);
 
 			th.audioPlayer.play(&Sounds::feedback);
 			event->setHandled(true);
@@ -229,15 +227,7 @@ namespace pizda {
 		const auto hMaxMinDelta = histogramMaxTemp - histogramMinTemp;
 
 		// Determining which palette to use
-		std::span<const RGB565Color> palette;
-
-		switch (th.settings.palette) {
-			case ThermalPalette::hunting: palette = Theme::thermalPaletteHunting; break;
-			case ThermalPalette::ironbow: palette = Theme::thermalPaletteIronbow; break;
-			case ThermalPalette::arctic: palette = Theme::thermalPaletteArctic ; break;
-			case ThermalPalette::whiteHot: palette = Theme::thermalPaletteWhiteHot; break;
-			case ThermalPalette::blackHot: palette = Theme::thermalPaletteBlackHot; break;
-		}
+		const auto palette = th.settings.getPaletteSpan();
 
 		const auto getTemperatureColor = [hMaxMinDelta, histogramMinTemp, histogramMaxTemp, palette, &th](int16_t t) -> const RGB565Color* {
 			t = std::clamp(t, histogramMinTemp, histogramMaxTemp);
@@ -295,7 +285,7 @@ namespace pizda {
 
 				// Interpolation itself
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					const int32_t screenX11 = x2 - frameY * _framePixelSize;
+					const int32_t screenX11 = x2 - frameY * _framePixelSize + 1;
 
 				    for (uint8_t subPixelY = 0; subPixelY < _framePixelSize; ++subPixelY) {
 				    	// Taking weights for current row
@@ -303,7 +293,7 @@ namespace pizda {
 				        const auto weightYP = weightsP[subPixelY];
 
 				        for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-				        	const int32_t screenY11 = y2 - frameX * _framePixelSize;
+				        	const int32_t screenY11 = y2 - frameX * _framePixelSize + 1;
 
 				        	// Taking 4 adjacent points
 				            const int32_t t11 = interpolationFrame[frameY][frameX];
@@ -339,10 +329,10 @@ namespace pizda {
 				Rectangle pBounds { 0, 0, _framePixelSize, _framePixelSize};
 
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					pBounds.setX(x2 - _framePixelSize - frameY * _framePixelSize);
+					pBounds.setX(x2 - _framePixelSize - frameY * _framePixelSize + 1);
 
 					for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-						pBounds.setY(y2 - _framePixelSize - frameX * _framePixelSize);
+						pBounds.setY(y2 - _framePixelSize - frameX * _framePixelSize + 1);
 
 						renderer->fillRectangle(
 							pBounds,

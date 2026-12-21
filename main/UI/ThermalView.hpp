@@ -88,7 +88,7 @@ namespace pizda {
 
 			int64_t _interpolationTimeUs = 0;
 
-			constexpr static uint32_t _shutterIntervalUs = 200'000;
+			constexpr static uint32_t _shutterIntervalUs = 160'000;
 			int64_t _shutterTimeUs = 0;
 			bool _copyFrame = true;
 

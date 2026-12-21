@@ -15,10 +15,13 @@
 #include "Config.hpp"
 #include "UI/Menu/MenuRoute.hpp"
 #include "UI/ThermalView.hpp"
+#include "UI/GalleryView.hpp"
 #include "UI/Menu/Menu.hpp"
+#include "UI/Route.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
 #include "Settings/Settings.hpp"
+#include "Settings/Filesystem.hpp"
 
 namespace pizda {
 	using namespace YOBA;
@@ -56,7 +59,9 @@ namespace pizda {
 			// -------------------------------- UI --------------------------------
 
 			Application application {};
+			Layout routeLayout {};
 			ThermalView thermalView {};
+			GalleryView galleryView {};
 			Menu* menu = nullptr;
 
 			constexpr static uint32_t FPSIntervalUs = 500'000;
@@ -65,7 +70,8 @@ namespace pizda {
 			size_t FPSCount = 0;
 			uint8_t FPS = 0;
 
-			void setRoute(const MenuRoute route);
+			void setRoute(const Route route);
+			void setMenuRoute(const MenuRoute route);
 
 			// -------------------------------- Other shit --------------------------------
 
@@ -79,6 +85,7 @@ namespace pizda {
 
 			Thermaller() = default;
 
+			Route _route = Route::thermal;
 			SizeAnimation _menuAnimation {};
 
 			int64_t _batteryTickTime = 0;

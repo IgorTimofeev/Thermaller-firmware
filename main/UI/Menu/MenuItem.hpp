@@ -8,6 +8,7 @@
 
 #include "UI/ThermalView.hpp"
 #include "UI/Menu/MenuRoute.hpp"
+#include "UI/Route.hpp"
 #include "UI/Theme.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
 
@@ -39,8 +40,18 @@ namespace pizda {
 
 	class RouteMenuItem : public MenuItem {
 		public:
-			RouteMenuItem(const std::string_view text, const MenuRoute route);
-			RouteMenuItem(const Image* icon, const std::string_view text, const MenuRoute route);
+			RouteMenuItem(const Image* icon, const std::string_view text, const Route route);
+			Route getRoute() const;
+			void onJoystickEvent(JoystickEvent* event) override;
+
+		private:
+			const Route _route;
+	};
+
+	class MenuRouteMenuItem : public MenuItem {
+		public:
+			MenuRouteMenuItem(const std::string_view text, const MenuRoute route);
+			MenuRouteMenuItem(const Image* icon, const std::string_view text, const MenuRoute route);
 
 			MenuRoute getRoute() const;
 
@@ -50,7 +61,7 @@ namespace pizda {
 			const MenuRoute _route;
 	};
 
-	class CloseMenuItem : public RouteMenuItem {
+	class CloseMenuItem : public MenuRouteMenuItem {
 		public:
 			CloseMenuItem();
 	};

@@ -6,6 +6,7 @@
 #include "UI/Menu/MenuPage.hpp"
 #include "UI/Menu/MenuItem.hpp"
 #include "UI/Menu/MenuRoute.hpp"
+#include "UI/Route.hpp"
 #include "Resources/Images.hpp"
 
 namespace pizda {
@@ -13,10 +14,13 @@ namespace pizda {
 		public:
 			MainMenuPage();
 
-			RouteMenuItem environmentalItem { &Images::menuIconEnvironment, "Environment", MenuRoute::environmental };
-			RouteMenuItem measurementItem { &Images::menuIconMeasurement, "Measurement", MenuRoute::measurement };
-			RouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
-			RouteMenuItem sensorItem { &Images::menuIconSensor, "Sensor", MenuRoute::sensor };
+			RouteMenuItem galleryItem { &Images::menuIconEnvironment, "Gallery", Route::gallery };
+			RouteMenuItem thermalItem { &Images::menuIconEnvironment, "Thermal", Route::thermal };
+
+			MenuRouteMenuItem environmentalItem { &Images::menuIconEnvironment, "Environment", MenuRoute::environmental };
+			MenuRouteMenuItem measurementItem { &Images::menuIconMeasurement, "Measurement", MenuRoute::measurement };
+			MenuRouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
+			MenuRouteMenuItem sensorItem { &Images::menuIconSensor, "Sensor", MenuRoute::sensor };
 			CloseMenuItem closeItem {};
 	};
 }

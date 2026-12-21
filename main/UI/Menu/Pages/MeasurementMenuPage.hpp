@@ -23,10 +23,10 @@ namespace pizda {
 		public:
 			MeasurementMenuPage();
 
-			RouteMenuItem spotsItem { &Images::menuIconSpots, "Spots", MenuRoute::spots };
-			RouteMenuItem boundsItem { &Images::menuIconMeasurementRange, "Bounds", MenuRoute::measurementBounds };
+			MenuRouteMenuItem spotsItem { &Images::menuIconSpots, "Spots", MenuRoute::spots };
+			MenuRouteMenuItem boundsItem { &Images::menuIconMeasurementRange, "Bounds", MenuRoute::measurementBounds };
 			TemperatureUnitMenuItem temperatureUnitItem {};
-			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
 
 		private:
 			static uint8_t _lastSelectedIndex;

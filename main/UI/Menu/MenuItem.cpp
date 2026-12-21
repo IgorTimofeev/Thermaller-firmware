@@ -128,15 +128,12 @@ namespace pizda {
 		);
 	}
 
-	RouteMenuItem::RouteMenuItem(const std::string_view text, const MenuRoute route) : _route(route) {
+	RouteMenuItem::RouteMenuItem(const Image* icon, const std::string_view text, const Route route): _route(route) {
+		setIcon(icon);
 		setText(text);
 	}
 
-	RouteMenuItem::RouteMenuItem(const Image* icon, const std::string_view text, const MenuRoute route) : RouteMenuItem(text, route) {
-		setIcon(icon);
-	}
-
-	MenuRoute RouteMenuItem::getRoute() const {
+	Route RouteMenuItem::getRoute() const {
 		return _route;
 	}
 
@@ -147,6 +144,31 @@ namespace pizda {
 		Application::getCurrent()->invokeLater([this] {
 			auto& th = Thermaller::getInstance();
 			th.setRoute(_route);
+			th.setMenuRoute(MenuRoute::none);
+
+			th.audioPlayer.play(&Sounds::feedback);
+		});
+	}
+
+	MenuRouteMenuItem::MenuRouteMenuItem(const std::string_view text, const MenuRoute route) : _route(route) {
+		setText(text);
+	}
+
+	MenuRouteMenuItem::MenuRouteMenuItem(const Image* icon, const std::string_view text, const MenuRoute route) : MenuRouteMenuItem(text, route) {
+		setIcon(icon);
+	}
+
+	MenuRoute MenuRouteMenuItem::getRoute() const {
+		return _route;
+	}
+
+	void MenuRouteMenuItem::onJoystickEvent(JoystickEvent* event) {
+		if (event->type != JoystickEventType::press)
+			return;
+
+		Application::getCurrent()->invokeLater([this] {
+			auto& th = Thermaller::getInstance();
+			th.setMenuRoute(_route);
 
 			th.audioPlayer.play(&Sounds::feedback);
 		});
@@ -202,7 +224,7 @@ namespace pizda {
 		invalidate();
 	}
 
-	CloseMenuItem::CloseMenuItem(): RouteMenuItem(&Images::menuIconBack, "Close", MenuRoute::none) {
+	CloseMenuItem::CloseMenuItem(): MenuRouteMenuItem(&Images::menuIconBack, "Close", MenuRoute::none) {
 
 	}
 

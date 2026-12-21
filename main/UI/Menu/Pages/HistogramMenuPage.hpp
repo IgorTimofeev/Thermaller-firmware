@@ -50,7 +50,7 @@ namespace pizda {
 			HistogramAutoMenuItem autoItem {};
 			MinHistogramMenuItem minItem {};
 			MaxHistogramMenuItem maxItem {};
-			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
 
 		private:
 			static uint8_t _lastSelectedIndex;

@@ -21,9 +21,9 @@ namespace pizda {
 			EnvironmentalMenuPage();
 
 			EmissivityMenuItem emissivityItem {};
-			RouteMenuItem reflectedTemperatureItem { &Images::menuIconReflectedTemperature, "Reflected temperature", MenuRoute::reflectedTemperature };
-			RouteMenuItem histogramItem { &Images::menuIconEnvironment, "Histogram", MenuRoute::histogram };
-			RouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
+			MenuRouteMenuItem reflectedTemperatureItem { &Images::menuIconReflectedTemperature, "Reflected temperature", MenuRoute::reflectedTemperature };
+			MenuRouteMenuItem histogramItem { &Images::menuIconEnvironment, "Histogram", MenuRoute::histogram };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::main };
 
 		private:
 			static uint8_t _lastSelectedIndex;

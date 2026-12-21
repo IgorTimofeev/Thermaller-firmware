@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 namespace pizda {
 	enum class MenuRoute : uint8_t {
 		none,
