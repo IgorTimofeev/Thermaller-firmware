@@ -41,7 +41,7 @@ namespace pizda {
 			constexpr static uint8_t _fontScale = 2;
 			constexpr static uint8_t _textShadowOffset = 1;
 
-			std::array<int16_t, MLX90640::frameWidth * MLX90640::frameHeight> _frame;
+			std::array<int16_t, MLX90640::frameWidth * MLX90640::frameHeight> _frame {};
 
 			static int32_t frameXToScreen(const uint8_t frameX);
 			static int32_t frameYToScreen(const uint8_t frameY);
@@ -87,6 +87,10 @@ namespace pizda {
 			Spot _manualSpot {};
 
 			int64_t _interpolationTimeUs = 0;
+
+			constexpr static uint32_t _shutterIntervalUs = 200'000;
+			int64_t _shutterTimeUs = 0;
+			bool _copyFrame = true;
 
 			void interpolate();
 	};

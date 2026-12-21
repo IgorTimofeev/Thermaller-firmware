@@ -5,6 +5,8 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include <esp_timer.h>
+
 #include "Thermaller.hpp"
 #include "UI/ThermalView.hpp"
 #include "UI/Theme.hpp"
@@ -45,10 +47,23 @@ namespace pizda {
 			_manualSpot.updateScreenPositionDirectly();
 		};
 
-		if (joystickEvent->type == JoystickEventType::press) {
+		if (joystickEvent->type == JoystickEventType::release) {
+			if (_copyFrame) {
+				_copyFrame = false;
+				_shutterTimeUs = esp_timer_get_time();
+
+				th.audioPlayer.play(&Sounds::shutter);
+			}
+			else {
+				_copyFrame = true;
+			}
+
+			event->setHandled(true);
+		}
+		else if (joystickEvent->type == JoystickEventType::hold) {
 			th.setRoute(MenuRoute::main);
 
-			th.audioPlayer.play(&resources::sounds::feedback);
+			th.audioPlayer.play(&Sounds::feedback);
 			event->setHandled(true);
 		}
 		else {
@@ -78,7 +93,7 @@ namespace pizda {
 					});
 				}
 
-				th.audioPlayer.play(&resources::sounds::feedback);
+				th.audioPlayer.play(&Sounds::feedback);
 				event->setHandled(true);
 			}
 		}
@@ -124,22 +139,30 @@ namespace pizda {
 			xSemaphoreTake(th.MLX.frameMutex, portMAX_DELAY);
 
 			size_t frameIndex = 0;
+			int16_t frameTemp;
+
+			float MLXTemp;
 
 			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
 				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
-					const auto MLXTemp = th.MLX.frame[frameIndex];
+					MLXTemp = th.MLX.frame[frameIndex];
 
 					// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
 					// We will mark such pixels as shitty ones and replace with average values later
 					if (std::isnan(MLXTemp)) {
-						_frame[frameIndex] = _frameShittyTemp;
+						if (_copyFrame)
+							_frame[frameIndex] = _frameShittyTemp;
 					}
 					else {
 						// Copying source float temperature and converting it to integer value with factor of 10
 						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-						const int16_t frameTemp = static_cast<int16_t>(MLXTemp * 10.f);
-
-						_frame[frameIndex] = frameTemp;
+						if (_copyFrame) {
+							frameTemp = static_cast<int16_t>(MLXTemp * 10.f);
+							_frame[frameIndex] = frameTemp;
+						}
+						else {
+							frameTemp = _frame[frameIndex];
+						}
 
 						// Computing histogram min / max / avg temperatures
 						if (frameTemp < histogramFrameMinTemp)
@@ -614,6 +637,45 @@ namespace pizda {
 		// 	&Theme::yellow,
 		// 	text.data()
 		// );
+
+		// Shutter
+		if (_shutterTimeUs > 0) {
+			auto deltaTimeUs = esp_timer_get_time() - _shutterTimeUs;
+
+			if (deltaTimeUs >= _shutterIntervalUs) {
+				deltaTimeUs = _shutterIntervalUs;
+				_shutterTimeUs = 0;
+			}
+
+			constexpr static auto shutterIntervalUsDiv2 = _shutterIntervalUs / 2;
+
+			uint16_t shutterSize =
+				deltaTimeUs <= shutterIntervalUsDiv2
+				? (bounds.getHeight() / 2) * deltaTimeUs / shutterIntervalUsDiv2
+				: (bounds.getHeight() / 2) * (shutterIntervalUsDiv2 - (deltaTimeUs - shutterIntervalUsDiv2)) / shutterIntervalUsDiv2;
+
+			// Upper
+			renderer->fillRectangle(
+				Rectangle(
+					0,
+					0,
+					bounds.getWidth(),
+					shutterSize
+				),
+				&Theme::bg1
+			);
+
+			// Lower
+			renderer->fillRectangle(
+				Rectangle(
+					0,
+					y2 - shutterSize,
+					bounds.getWidth(),
+					shutterSize
+				),
+				&Theme::bg1
+			);
+		}
 	}
 
 	int32_t ThermalView::frameXToScreen(const uint8_t frameX) {

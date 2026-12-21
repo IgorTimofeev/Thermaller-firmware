@@ -148,7 +148,7 @@ namespace pizda {
 			auto& th = Thermaller::getInstance();
 			th.setRoute(_route);
 
-			th.audioPlayer.play(&resources::sounds::feedback);
+			th.audioPlayer.play(&Sounds::feedback);
 		});
 	}
 
@@ -216,7 +216,7 @@ namespace pizda {
 
 		setValue(std::clamp(_value + (event->type == JoystickEventType::right ? step : -step), _min, _max));
 
-		Thermaller::getInstance().audioPlayer.play(&resources::sounds::feedback);
+		Thermaller::getInstance().audioPlayer.play(&Sounds::feedback);
 	}
 
 	void IntMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
@@ -262,7 +262,7 @@ namespace pizda {
 
 		setVariantIndex(std::clamp(_variantIndex + (event->type == JoystickEventType::right ? 1 : -1), 0, _variantCount - 1));
 
-		Thermaller::getInstance().audioPlayer.play(&resources::sounds::feedback);
+		Thermaller::getInstance().audioPlayer.play(&Sounds::feedback);
 	}
 
 	void VariantMenuItem::onRender(Renderer* renderer, const Rectangle& bounds) {
@@ -285,7 +285,7 @@ namespace pizda {
 
 		invalidate();
 
-		Thermaller::getInstance().audioPlayer.play(&resources::sounds::feedback);
+		Thermaller::getInstance().audioPlayer.play(&Sounds::feedback);
 	}
 
 	bool BoolMenuItem::getValue() const {

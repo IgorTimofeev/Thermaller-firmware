@@ -1,4 +1,5 @@
 #include <esp_adc/adc_oneshot.h>
+#include <esp_timer.h>
 
 #include "Hardware/Joystick/Joystick.hpp"
 #include "Resources/Sounds.hpp"
@@ -67,12 +68,35 @@ namespace pizda {
 		// Button
 		const auto buttonPressed = !gpio_get_level(Config::Joystick::button);
 
-		if (buttonPressed && !_buttonPressed) {
-			JoystickEvent event { JoystickEventType::press };
+		if (_buttonPressed && _buttonHoldTimeUs > 0 && esp_timer_get_time() >= _buttonHoldTimeUs) {
+			JoystickEvent event { JoystickEventType::hold };
 			th.application.pushEvent(&event);
-		}
 
-		_buttonPressed = buttonPressed;
+			_preventRelease = true;
+			_buttonHoldTimeUs = 0;
+		}
+		// State changed
+		else if (buttonPressed != _buttonPressed) {
+			_buttonPressed = buttonPressed;
+
+			if (_buttonPressed) {
+				JoystickEvent event { JoystickEventType::press };
+				th.application.pushEvent(&event);
+
+				_buttonHoldTimeUs = esp_timer_get_time() + _buttonHoldIntervalUs;
+			}
+			else {
+				if (_preventRelease) {
+					_preventRelease = false;
+				}
+				else {
+					JoystickEvent event { JoystickEventType::release };
+					th.application.pushEvent(&event);
+				}
+
+				_buttonHoldTimeUs = 0;
+			}
+		}
 
 		// const auto x = _axisX.getValue();
 		// const auto y = _axisY.getValue();

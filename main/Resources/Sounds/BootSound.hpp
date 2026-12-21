@@ -9,7 +9,7 @@ namespace pizda {
 
 	class BootSound : public Sound {
 		public:
-			constexpr BootSound() : Sound(playables.data(), playables.size()) {
+			constexpr BootSound() : Sound(playables) {
 			
 			}
 			

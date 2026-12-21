@@ -12,7 +12,9 @@ namespace pizda {
 		down,
 		left,
 		right,
-		press
+		press,
+		hold,
+		release
 	};
 
 	class JoystickEvent : public Event {
@@ -42,5 +44,9 @@ namespace pizda {
 			};
 
 			bool _buttonPressed = false;
+			bool _preventRelease = false;
+
+			constexpr static uint32_t _buttonHoldIntervalUs = 500'000;
+			int64_t _buttonHoldTimeUs = 0;
 	};
 }

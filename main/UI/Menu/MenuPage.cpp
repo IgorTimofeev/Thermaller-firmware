@@ -82,7 +82,7 @@ namespace pizda {
 				)
 			);
 
-			Thermaller::getInstance().audioPlayer.play(&resources::sounds::feedback);
+			Thermaller::getInstance().audioPlayer.play(&Sounds::feedback);
 		}
 
 		const auto selectedItem = dynamic_cast<MenuItem*>(getItemAt(getSelectedIndex()));

@@ -146,7 +146,7 @@ namespace pizda {
 
 		// -------------------------------- Main loop --------------------------------
 
-		audioPlayer.play(&resources::sounds::boot);
+		audioPlayer.play(&Sounds::boot);
 
 		// This shit is blazingly 🔥 fast 🚀, so letting user enjoy logo for a few moments
 		vTaskDelay(pdMS_TO_TICKS(500));

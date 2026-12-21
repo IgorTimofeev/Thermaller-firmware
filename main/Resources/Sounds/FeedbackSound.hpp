@@ -9,7 +9,7 @@ namespace pizda {
 
 	class FeedbackSound : public Sound {
 		public:
-			constexpr FeedbackSound() : Sound(playables.data(), playables.size()) {
+			constexpr FeedbackSound() : Sound(playables) {
 			
 			}
 			
