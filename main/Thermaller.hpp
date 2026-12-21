@@ -22,7 +22,6 @@
 #include "Hardware/MLX90640/MLX90640.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
 #include "Settings/Settings.hpp"
-#include "Settings/Filesystem.hpp"
 
 namespace pizda {
 	using namespace YOBA;
@@ -61,12 +60,8 @@ namespace pizda {
 
 			Application application {};
 			Layout routeLayout {};
-			ThermalView thermalView {};
-			GalleryView galleryView {};
+			Element* page = nullptr;
 			Menu* menu = nullptr;
-
-			std::array<int16_t, MLX90640::frameWidth * MLX90640::frameHeight> frame {};
-			bool normalMode = true;
 
 			constexpr static uint32_t FPSIntervalUs = 500'000;
 			int64_t FPSTimeUs = 0;

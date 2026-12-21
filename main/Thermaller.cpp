@@ -17,6 +17,9 @@
 #include "Resources/Images.hpp"
 #include "Resources/Sounds.hpp"
 
+#include "Settings/Filesystem.hpp"
+#include "Settings/GalleryFilesystem.hpp"
+
 namespace pizda {
 	using namespace YOBA;
 
@@ -72,7 +75,9 @@ namespace pizda {
 		// Settings come first
 		settings.read();
 
+		// Filesystem
 		Filesystem::setup();
+		GalleryFilesystem::setup();
 
 		// I2C
 		{
@@ -190,17 +195,19 @@ namespace pizda {
 
 		switch (_route) {
 			case Route::thermal: {
-				routeLayout += new ThermalView();
+				page = new MLXThermalView();
 				break;
 			}
 			case Route::gallery: {
 				const auto gallery = new GalleryView();
 				gallery->updateList();
-				routeLayout += gallery;
+				page = gallery;
 
 				break;
 			}
 		}
+
+		routeLayout += page;
 	}
 
 	void Thermaller::setMenuRoute(const MenuRoute route) {

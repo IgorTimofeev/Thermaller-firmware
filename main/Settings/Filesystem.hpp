@@ -6,16 +6,12 @@
 #include <inttypes.h>
 #include <span>
 
-#include "esp_littlefs.h"
+#include <esp_littlefs.h>
+
+#include "Settings/Paths.hpp"
 
 namespace pizda {
 	namespace fs = std::filesystem;
-
-	class Paths {
-		public:
-			constexpr static auto base = "/littlefs";
-			constexpr static auto gallery = "/littlefs/gallery/";
-	};
 
 	class Filesystem {
 		public:
@@ -43,36 +39,6 @@ namespace pizda {
 			    }
 
 				createDirectories(Paths::gallery);
-			}
-
-			static void writeNextFile(const std::span<const uint8_t> data) {
-				static uint32_t counter = 0;
-				counter++;
-
-				std::array<char, 32> pathBuffer {};
-				std::snprintf(pathBuffer.data(), pathBuffer.size(), "%s%" PRIu32 ".thm", Paths::gallery, counter);
-
-				const auto file = std::fopen(pathBuffer.data(), "wb");
-
-				if (!file) {
-					ESP_LOGE(_logTag, "Failed to open file %s", pathBuffer.data());
-					return;
-				}
-
-				std::fwrite(data.data(), sizeof(uint8_t), data.size(), file);
-				std::fclose(file);
-			}
-
-			static void readFile(const char* path, const std::span<uint8_t> data) {
-				const auto file = std::fopen(path, "rb");
-
-				if (!file) {
-					ESP_LOGE(_logTag, "Failed to open file %s", path);
-					return;
-				}
-
-				std::fread(data.data(), sizeof(uint8_t), data.size(), file);
-				std::fclose(file);
 			}
 
 		private:

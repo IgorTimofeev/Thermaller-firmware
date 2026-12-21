@@ -11,6 +11,16 @@
 namespace pizda {
 	using namespace YOBA;
 
+	enum class ThermalPalette : uint8_t {
+		hunting,
+		ironbow,
+		arctic,
+		whiteHot,
+		blackHot,
+
+		maxValue = blackHot
+	};
+
 	enum class SettingsSensorSampleRate : uint8_t {
 		hz0_5,
 		hz1,

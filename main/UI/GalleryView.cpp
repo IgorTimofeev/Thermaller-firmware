@@ -3,21 +3,27 @@
 #include <ranges>
 
 #include "UI/GalleryView.hpp"
-#include "Settings/Filesystem.hpp"
+#include "Settings/GalleryFilesystem.hpp"
 #include "Thermaller.hpp"
 #include "Resources/Sounds.hpp"
 
 namespace pizda {
 	GalleryItem::GalleryItem() {
-		setSize(Size(MLX90640::frameHeight * pixelSize, MLX90640::frameWidth * pixelSize));
+		setSize(Size(
+			MLX90640::frameHeight * pixelSize,
+			MLX90640::frameWidth * pixelSize
+		));
 	}
 
 	void GalleryItem::setup(const std::string_view pathValue) {
-		// ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
+		ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
 
 		path = pathValue;
 
-		Filesystem::readFile(path.data(),{ reinterpret_cast<uint8_t*>(frame.data()), frame.size() * sizeof(int16_t) });
+		GalleryFilesystem::read(
+			path.data(),
+			{ reinterpret_cast<uint8_t*>(frame.data()), frame.size() * sizeof(int16_t) }
+		);
 
 		for (const auto temp : frame) {
 			if (temp < minTemp)
@@ -81,6 +87,9 @@ namespace pizda {
 		_title.setTextColor(&Theme::fg1);
 		_title.setText("Gallery");
 		*this += &_title;
+
+		_thermalView.setVisible(false);
+		*this += &_thermalView;
 	}
 
 	int32_t GalleryView::_lastSelectedIndex = 0;
@@ -102,39 +111,42 @@ namespace pizda {
 
 		auto& th = Thermaller::getInstance();
 
+		const auto pizda = [this](const int32_t index) {
+			setSelectedIndex(std::clamp<int32_t>(index, 0, _itemsLayout.getChildrenCount() - 1));
+			updateThermalViewFrame();
+		};
+
 		if (je->type == JoystickEventType::hold) {
 			th.setMenuRoute(MenuRoute::gallery);
 		}
 		else if (je->type == JoystickEventType::left) {
 			if (getSelectedIndex() % itemsPerRow > 0) {
-				setSelectedIndex(getSelectedIndex() - 1);
+				pizda(getSelectedIndex() - 1);
 			}
 		}
 		else if (je->type == JoystickEventType::right) {
 			if (getSelectedIndex() % itemsPerRow < itemsPerRow - 1) {
-				setSelectedIndex(getSelectedIndex() + 1);
+				pizda(getSelectedIndex() + 1);
 			}
 		}
 		else if (je->type == JoystickEventType::down) {
 			if (_itemsLayout.getChildrenCount() - getSelectedIndex() > itemsPerRow) {
-				setSelectedIndex(getSelectedIndex() + itemsPerRow);
+				pizda(getSelectedIndex() + itemsPerRow);
 			}
 		}
 		else if (je->type == JoystickEventType::up) {
 			if (getSelectedIndex() >= itemsPerRow) {
-				setSelectedIndex(getSelectedIndex() - itemsPerRow);
+				pizda(getSelectedIndex() - itemsPerRow);
 			}
 		}
 		else if (je->type == JoystickEventType::release) {
-			const auto galleryItem = dynamic_cast<GalleryItem*>(getSelectedItem());
-
-			std::ranges::copy(galleryItem->frame, th.frame.begin());
-
-			th.normalMode = false;
-
-			Application::getCurrent()->invokeLater([&th] {
-				th.setRoute(Route::thermal);
-			});
+			if (_thermalView.isVisible()) {
+				_thermalView.setVisible(false);
+			}
+			else {
+				updateThermalViewFrame();
+				_thermalView.setVisible(true);
+			}
 		}
 
 		th.audioPlayer.play(&Sounds::feedback);
@@ -163,5 +175,32 @@ namespace pizda {
 		}
 
 		setSelectedIndex(std::min<int32_t>(_lastSelectedIndex, _itemsLayout.getChildrenCount() - 1));
+	}
+
+	GalleryItem* GalleryView::getSelectedGalleryItem() const {
+		return dynamic_cast<GalleryItem*>(getSelectedItem());
+	}
+
+	void GalleryView::deleteSelectedGalleryItem() {
+		const auto galleryItem = getSelectedGalleryItem();
+
+		if (!galleryItem)
+			return;
+
+		fs::remove(galleryItem->path.data());
+		galleryItem->removeFromParent();
+		delete galleryItem;
+
+		if (getSelectedIndex() > _itemsLayout.getChildrenCount() - 1)
+			setSelectedIndex(_itemsLayout.getChildrenCount() - 1);
+	}
+
+	void GalleryView::updateThermalViewFrame() {
+		const auto galleryItem = getSelectedGalleryItem();
+
+		if (!galleryItem)
+			return;
+
+		_thermalView.frame = galleryItem->frame;
 	}
 }

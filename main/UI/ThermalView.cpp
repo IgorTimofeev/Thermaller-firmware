@@ -12,7 +12,8 @@
 #include "UI/Theme.hpp"
 #include "Resources/Sounds.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
-#include "Settings/Filesystem.hpp"
+#include "Settings/GalleryFilesystem.hpp"
+#include "Settings/Settings.hpp"
 
 namespace pizda {
 	ThermalView::ThermalView() {
@@ -32,78 +33,7 @@ namespace pizda {
 	void ThermalView::onEvent(Event* event) {
 		Control::onEvent(event);
 
-		const auto joystickEvent = event->as<JoystickEvent>();
 
-		if (!joystickEvent)
-			return;
-
-		auto& th = Thermaller::getInstance();
-
-		const auto setManualSpot = [this](const Point& point) {
-			_manualSpot.framePosition = {
-				std::clamp<int32_t>(point.getX(), 0, MLX90640::frameWidth - 1),
-				std::clamp<int32_t>(point.getY(), 0, MLX90640::frameHeight - 1)
-			};
-
-			_manualSpot.updateScreenPositionDirectly();
-		};
-
-		if (joystickEvent->type == JoystickEventType::release) {
-			if (th.normalMode) {
-				_shutterTimeUs = esp_timer_get_time();
-				th.audioPlayer.play(&Sounds::shutter);
-
-				const auto ptr = reinterpret_cast<const uint8_t*>(th.frame.data());
-				Filesystem::writeNextFile({ ptr, th.frame.size() * sizeof(int16_t) });
-			}
-			else {
-				th.normalMode = true;
-				th.audioPlayer.play(&Sounds::feedback);
-
-				Application::getCurrent()->invokeLater([] {
-					Thermaller::getInstance().setRoute(Route::gallery);
-				});
-			}
-
-			event->setHandled(true);
-		}
-		else if (joystickEvent->type == JoystickEventType::hold) {
-			th.setMenuRoute(MenuRoute::thermal);
-
-			th.audioPlayer.play(&Sounds::feedback);
-			event->setHandled(true);
-		}
-		else {
-			if (th.settings.spots.manual) {
-				if (joystickEvent->type == JoystickEventType::up) {
-					setManualSpot({
-						_manualSpot.framePosition.getX() + 1,
-						_manualSpot.framePosition.getY()
-					});
-				}
-				else if (joystickEvent->type == JoystickEventType::down) {
-					setManualSpot({
-						_manualSpot.framePosition.getX() - 1,
-						_manualSpot.framePosition.getY()
-					});
-				}
-				else if (joystickEvent->type == JoystickEventType::left) {
-					setManualSpot({
-						_manualSpot.framePosition.getX(),
-						_manualSpot.framePosition.getY() + 1
-					});
-				}
-				else if (joystickEvent->type == JoystickEventType::right) {
-					setManualSpot({
-						_manualSpot.framePosition.getX(),
-						_manualSpot.framePosition.getY() - 1
-					});
-				}
-
-				th.audioPlayer.play(&Sounds::feedback);
-				event->setHandled(true);
-			}
-		}
 	}
 
 	void ThermalView::onRender(Renderer* renderer, const Rectangle& bounds) {
@@ -142,13 +72,14 @@ namespace pizda {
 			uint8_t measurementBoundsX2 = measurementBoundsX + th.settings.measurementBounds.horizontal - 1;
 			uint8_t measurementBoundsY2 = measurementBoundsY + th.settings.measurementBounds.vertical - 1;
 
-			// Copying measured temperatures
-			xSemaphoreTake(th.MLX.frameMutex, portMAX_DELAY);
-
 			size_t frameIndex = 0;
 			int16_t frameTemp;
 
 			float MLXTemp;
+
+			// Copying measured temperatures
+			if (copyFrameFromMLX)
+				xSemaphoreTake(th.MLX.frameMutex, portMAX_DELAY);
 
 			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
 				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
@@ -157,18 +88,18 @@ namespace pizda {
 					// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
 					// We will mark such pixels as shitty ones and replace with average values later
 					if (std::isnan(MLXTemp)) {
-						if (th.normalMode)
-							th.frame[frameIndex] = _frameShittyTemp;
+						if (copyFrameFromMLX)
+							frame[frameIndex] = _frameShittyTemp;
 					}
 					else {
 						// Copying source float temperature and converting it to integer value with factor of 10
 						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-						if (th.normalMode) {
+						if (copyFrameFromMLX) {
 							frameTemp = static_cast<int16_t>(MLXTemp * 10.f);
-							th.frame[frameIndex] = frameTemp;
+							frame[frameIndex] = frameTemp;
 						}
 						else {
-							frameTemp = th.frame[frameIndex];
+							frameTemp = frame[frameIndex];
 						}
 
 						// Computing histogram min / max / avg temperatures
@@ -206,13 +137,14 @@ namespace pizda {
 				}
 			}
 
-			xSemaphoreGive(th.MLX.frameMutex);
+			if (copyFrameFromMLX)
+				xSemaphoreGive(th.MLX.frameMutex);
 
 			// Computing average temperature
 			histogramAvgTempSum /= histogramAvgTempCount;
 
 			// Replacing all shitty pixels with computed average value
-			for (auto& i : th.frame) {
+			for (auto& i : frame) {
 				if (i == _frameShittyTemp) {
 					i = static_cast<int16_t>(histogramAvgTempSum);
 				}
@@ -280,7 +212,7 @@ namespace pizda {
 
 				for (uint8_t y = 0; y < MLX90640::frameHeight; ++y) {
 				    for (uint8_t x = 0; x < MLX90640::frameWidth; ++x) {
-				        interpolationFrame[y][x] = th.frame[y * MLX90640::frameWidth + x];
+				        interpolationFrame[y][x] = frame[y * MLX90640::frameWidth + x];
 				    }
 
 				    // Duplicating last column
@@ -345,7 +277,7 @@ namespace pizda {
 
 						renderer->fillRectangle(
 							pBounds,
-							getTemperatureColor(th.frame[frameY * MLX90640::frameWidth + frameX])
+							getTemperatureColor(frame[frameY * MLX90640::frameWidth + frameX])
 						);
 					}
 				}
@@ -536,7 +468,7 @@ namespace pizda {
 			}
 
 			// Spots
-			const auto renderSpot = [renderer, &text, &th](const Spot& spot, const Color* textColor) {
+			const auto renderSpot = [renderer, &text, this](const Spot& spot, const Color* textColor) {
 				constexpr static uint8_t crossThickness = 2;
 				constexpr static uint8_t crossLength = crossThickness * 4;
 
@@ -572,7 +504,7 @@ namespace pizda {
 				constexpr static uint8_t labelCornerRadius = 0;
 
 				const auto frameTemperatureC =
-					static_cast<float>(th.frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
+					static_cast<float>(frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
 					/ 10.f;
 
 				std::snprintf(
@@ -736,12 +668,103 @@ namespace pizda {
 	}
 
 	void ThermalView::interpolate() {
-		const auto delaTimeUs = esp_timer_get_time() - _interpolationTimeUs;
+		if (enableSpotsInterpolation) {
+			const auto delaTimeUs = esp_timer_get_time() - _interpolationTimeUs;
 
-		const auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
-		_minSpot.interpolateScreenPosition(factor);
-		_maxSpot.interpolateScreenPosition(factor);
+			const auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
+			_minSpot.interpolateScreenPosition(factor);
+			_maxSpot.interpolateScreenPosition(factor);
 
-		_interpolationTimeUs = esp_timer_get_time();
+			_interpolationTimeUs = esp_timer_get_time();
+		}
+		else {
+			_minSpot.updateScreenPositionDirectly();
+			_maxSpot.updateScreenPositionDirectly();
+		}
+
+	}
+
+	MLXThermalView::MLXThermalView() {
+		frame = _frameCopy;
+	}
+
+	void MLXThermalView::onEvent(Event* event) {
+		ThermalView::onEvent(event);
+
+		const auto joystickEvent = event->as<JoystickEvent>();
+
+		if (!joystickEvent)
+			return;
+
+		auto& th = Thermaller::getInstance();
+
+		const auto setManualSpot = [this](const Point& point) {
+			_manualSpot.framePosition = {
+				std::clamp<int32_t>(point.getX(), 0, MLX90640::frameWidth - 1),
+				std::clamp<int32_t>(point.getY(), 0, MLX90640::frameHeight - 1)
+			};
+
+			_manualSpot.updateScreenPositionDirectly();
+		};
+
+		if (joystickEvent->type == JoystickEventType::release) {
+			_shutterTimeUs = esp_timer_get_time();
+			th.audioPlayer.play(&Sounds::shutter);
+
+			const auto ptr = reinterpret_cast<const uint8_t*>(_frameCopy.data());
+			GalleryFilesystem::write({ ptr, _frameCopy.size() * sizeof(int16_t) });
+
+			event->setHandled(true);
+		}
+		else if (joystickEvent->type == JoystickEventType::hold) {
+			th.setMenuRoute(MenuRoute::thermal);
+
+			th.audioPlayer.play(&Sounds::feedback);
+			event->setHandled(true);
+		}
+		else {
+			if (th.settings.spots.manual) {
+				if (joystickEvent->type == JoystickEventType::up) {
+					setManualSpot({
+						_manualSpot.framePosition.getX() + 1,
+						_manualSpot.framePosition.getY()
+					});
+				}
+				else if (joystickEvent->type == JoystickEventType::down) {
+					setManualSpot({
+						_manualSpot.framePosition.getX() - 1,
+						_manualSpot.framePosition.getY()
+					});
+				}
+				else if (joystickEvent->type == JoystickEventType::left) {
+					setManualSpot({
+						_manualSpot.framePosition.getX(),
+						_manualSpot.framePosition.getY() + 1
+					});
+				}
+				else if (joystickEvent->type == JoystickEventType::right) {
+					setManualSpot({
+						_manualSpot.framePosition.getX(),
+						_manualSpot.framePosition.getY() - 1
+					});
+				}
+
+				th.audioPlayer.play(&Sounds::feedback);
+				event->setHandled(true);
+			}
+		}
+	}
+
+	void MLXThermalView::onRender(Renderer* renderer, const Rectangle& bounds) {
+		ThermalView::onRender(renderer, bounds);
+	}
+
+	GalleryThermalView::GalleryThermalView() {
+		copyFrameFromMLX = false;
+		enableSpotsInterpolation = false;
+	}
+
+	void GalleryThermalView::onEvent(Event* event) {
+		ThermalView::onEvent(event);
 	}
 }

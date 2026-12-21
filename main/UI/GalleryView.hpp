@@ -9,6 +9,7 @@
 #include <YOBA/UI.hpp>
 
 #include "Theme.hpp"
+#include "ThermalView.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
 #include "Settings/Filesystem.hpp"
 
@@ -38,6 +39,9 @@ namespace pizda {
 
 			void updateList();
 
+			GalleryItem* getSelectedGalleryItem() const;
+			void deleteSelectedGalleryItem();
+
 		protected:
 			void onEventBeforeChildren(Event* event) override;
 
@@ -51,5 +55,8 @@ namespace pizda {
 
 			TextView _title {};
 			WrapLayout _itemsLayout {};
+			GalleryThermalView _thermalView {};
+
+			void updateThermalViewFrame();
 	};
 }
