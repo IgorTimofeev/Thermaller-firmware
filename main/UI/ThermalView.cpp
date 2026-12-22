@@ -515,7 +515,7 @@ namespace pizda {
 			}
 
 			// Spots
-			const auto renderSpot = [renderer, &text, this, x2](const Spot& spot, const Color* textColor) {
+			const auto renderSpot = [renderer, &text, this, x2, y2](const Spot& spot, const Color* textColor) {
 				constexpr static uint8_t crossThickness = 2;
 				constexpr static uint8_t crossLength = crossThickness * 4;
 
@@ -562,17 +562,21 @@ namespace pizda {
 				);
 
 				const auto labelTextSize = _font->getSize(_fontScale, text.data());
-				const auto labelWidth = static_cast<uint16_t>(labelTextSize.getWidth() + labelTextMarginHorizontal * 2);
 
-				const auto labelBounds = Rectangle(
-					std::clamp<int32_t>(
-						spot.screenPosition.getX() - labelWidth / 2,
-						0,
-						x2 - labelWidth + 1
-					),
-					spot.screenPosition.getY() + crossLength + labelMargin,
-					labelWidth,
-					_font->getLineHeight(_fontScale) + labelTextMarginVertical * 2
+				Rectangle labelBounds {};
+				labelBounds.setWidth(static_cast<uint16_t>(labelTextSize.getWidth() + labelTextMarginHorizontal * 2));
+				labelBounds.setHeight(_font->getLineHeight(_fontScale) + labelTextMarginVertical * 2);
+
+				labelBounds.setX(std::clamp<int32_t>(
+					spot.screenPosition.getX() - labelBounds.getWidth() / 2,
+					0,
+					x2 - labelBounds.getWidth() + 1
+				));
+
+				labelBounds.setY(
+					spot.screenPosition.getY() + crossLength + labelMargin + labelBounds.getHeight() - 1 >= y2
+					? spot.screenPosition.getY() - crossLength - labelMargin - labelBounds.getHeight()
+					: spot.screenPosition.getY() + crossLength + labelMargin
 				);
 
 				renderer->fillRectangle(
@@ -619,45 +623,6 @@ namespace pizda {
 		// 	&Theme::yellow,
 		// 	text.data()
 		// );
-
-		// Shutter
-		if (_shutterTimeUs > 0) {
-			auto deltaTimeUs = esp_timer_get_time() - _shutterTimeUs;
-
-			if (deltaTimeUs >= _shutterIntervalUs) {
-				deltaTimeUs = _shutterIntervalUs;
-				_shutterTimeUs = 0;
-			}
-
-			constexpr static auto shutterIntervalUsDiv2 = _shutterIntervalUs / 2;
-
-			uint16_t shutterSize =
-				deltaTimeUs <= shutterIntervalUsDiv2
-				? (bounds.getHeight() / 2) * deltaTimeUs / shutterIntervalUsDiv2
-				: (bounds.getHeight() / 2) * (shutterIntervalUsDiv2 - (deltaTimeUs - shutterIntervalUsDiv2)) / shutterIntervalUsDiv2;
-
-			// Upper
-			renderer->fillRectangle(
-				Rectangle(
-					0,
-					0,
-					bounds.getWidth(),
-					shutterSize
-				),
-				&Theme::bg1
-			);
-
-			// Lower
-			renderer->fillRectangle(
-				Rectangle(
-					0,
-					y2 - shutterSize,
-					bounds.getWidth(),
-					shutterSize
-				),
-				&Theme::bg1
-			);
-		}
 	}
 
 	float ThermalView::celsiusToFahrenheit(const float celsius) noexcept {
@@ -743,6 +708,45 @@ namespace pizda {
 		xSemaphoreGive(th.MLX.frameMutex);
 
 		ThermalView::onRender(renderer, bounds);
+
+		// Shutter
+		if (_shutterTimeUs > 0) {
+			auto deltaTimeUs = esp_timer_get_time() - _shutterTimeUs;
+
+			if (deltaTimeUs >= _shutterIntervalUs) {
+				deltaTimeUs = _shutterIntervalUs;
+				_shutterTimeUs = 0;
+			}
+
+			constexpr static auto shutterIntervalUsDiv2 = _shutterIntervalUs / 2;
+
+			const uint16_t shutterSize =
+				deltaTimeUs <= shutterIntervalUsDiv2
+				? (bounds.getHeight() / 2) * deltaTimeUs / shutterIntervalUsDiv2
+				: (bounds.getHeight() / 2) * (shutterIntervalUsDiv2 - (deltaTimeUs - shutterIntervalUsDiv2)) / shutterIntervalUsDiv2;
+
+			// Upper
+			renderer->fillRectangle(
+				Rectangle(
+					0,
+					0,
+					bounds.getWidth(),
+					shutterSize
+				),
+				&Theme::bg1
+			);
+
+			// Lower
+			renderer->fillRectangle(
+				Rectangle(
+					0,
+					bounds.getY2() - shutterSize,
+					bounds.getWidth(),
+					shutterSize
+				),
+				&Theme::bg1
+			);
+		}
 	}
 
 	GalleryThermalView::GalleryThermalView() {

@@ -41,8 +41,15 @@ namespace pizda {
 	void GalleryFilesystem::write(const std::span<const uint8_t> data) {
 		galleryImageID++;
 
-		std::array<char, 32> path {};
-		std::snprintf(path.data(), path.size(), "%simg_%05" PRIu16 ".thm", Paths::gallery, galleryImageID);
+		std::array<char, 32> path;
+
+		std::snprintf(
+			path.data(),
+			path.size(),
+			"%simg_%05" PRIu16 ".thm",
+			Paths::gallery,
+			galleryImageID
+		);
 
 		const auto file = std::fopen(path.data(), "wb");
 
@@ -55,16 +62,40 @@ namespace pizda {
 		std::fclose(file);
 	}
 
-	void GalleryFilesystem::read(const char* path, const std::span<uint8_t> data) {
-		const auto file = std::fopen(path, "rb");
+	void GalleryFilesystem::read(const char* filename, const std::span<uint8_t> data) {
+		std::array<char, 32> path;
+
+		std::snprintf(
+			path.data(),
+			path.size(),
+			"%s%s",
+			Paths::gallery,
+			filename
+		);
+
+		const auto file = std::fopen(path.data(), "rb");
 
 		if (!file) {
-			ESP_LOGE(_logTag, "Failed to open file %s", path);
+			ESP_LOGE(_logTag, "Failed to open file %s", path.data());
 			return;
 		}
 
 		std::fread(data.data(), sizeof(uint8_t), data.size(), file);
 		std::fclose(file);
+	}
+
+	void GalleryFilesystem::remove(const char* filename) {
+		std::array<char, 32> path;
+
+		std::snprintf(
+			path.data(),
+			path.size(),
+			"%s%s",
+			Paths::gallery,
+			filename
+		);
+
+		fs::remove(path.data());
 	}
 
 	uint16_t GalleryFilesystem::galleryImageID = 0;

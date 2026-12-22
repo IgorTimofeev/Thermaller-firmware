@@ -1,6 +1,7 @@
 #include <esp_log.h>
 #include <algorithm>
 #include <ranges>
+#include <vector>
 
 #include "UI/GalleryView.hpp"
 #include "UI/ThermalView.hpp"
@@ -9,22 +10,22 @@
 #include "Resources/Sounds.hpp"
 
 namespace pizda {
-	GalleryItem::GalleryItem() {
-		setSize(Size(
-			MLX90640::frameHeight * pixelSize,
-			MLX90640::frameWidth * pixelSize
-		));
+	GalleryItemView::GalleryItemView(GalleryView* galleryView) : _galleryView(galleryView) {
+		setSize(Size(GalleryView::itemWidth, GalleryView::itemHeight));
 	}
 
-	void GalleryItem::setup(const std::string_view pathValue) {
+	void GalleryItemView::load(const size_t fileIndexVal) {
 		// ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
 
-		path = pathValue;
+		fileIndex = fileIndexVal;
 
 		GalleryFilesystem::read(
-			path.data(),
+			_galleryView->fileNames[fileIndex].data(),
 			{ reinterpret_cast<uint8_t*>(frame.data()), frame.size() * sizeof(int16_t) }
 		);
+
+		minTemp = std::numeric_limits<int16_t>::max();
+		maxTemp = std::numeric_limits<int16_t>::min();
 
 		for (const auto temp : frame) {
 			if (temp < minTemp)
@@ -33,9 +34,11 @@ namespace pizda {
 			if (temp > maxTemp)
 				maxTemp = temp;
 		}
+
+		invalidate();
 	}
 
-	void GalleryItem::onRender(Renderer* renderer, const Rectangle& bounds) {
+	void GalleryItemView::onRender(Renderer* renderer, const Rectangle& bounds) {
 		SelectorItem::onRender(renderer, bounds);
 
 		const auto& th = Thermaller::getInstance();
@@ -48,18 +51,23 @@ namespace pizda {
 
 		renderer->fillRectangle(bounds, &Theme::batteryBad1);
 
-		size_t frameIndex = 0;
+		constexpr static float pixelWidthF = static_cast<float>(GalleryView::itemWidth) / static_cast<float>(MLX90640::frameHeight);
+		constexpr static float pixelHeightF = static_cast<float>(GalleryView::itemHeight) / static_cast<float>(MLX90640::frameWidth);
 
-		Rectangle pBounds { 0, 0, pixelSize, pixelSize};
+		size_t frameIndex = 0;
+		int32_t pixelX;
 
 		for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
-			pBounds.setX(x2 - pixelSize - frameY * pixelSize + 1);
+			pixelX = x2 - static_cast<int32_t>(static_cast<float>(frameY) * pixelWidthF + std::ceil(pixelWidthF)) + 1;
 
 			for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
-				pBounds.setY(y2 - pixelSize - frameX * pixelSize + 1);
-
 				renderer->fillRectangle(
-					pBounds,
+					Rectangle(
+						pixelX,
+						y2 - static_cast<int32_t>(static_cast<float>(frameX) * pixelHeightF + std::ceil(pixelHeightF)) + 1,
+						static_cast<uint16_t>(std::ceil(pixelWidthF)),
+						static_cast<uint16_t>(std::ceil(pixelHeightF))
+					),
 					ThermalView::getPaletteColor(
 						palette,
 						minTemp,
@@ -75,31 +83,32 @@ namespace pizda {
 		}
 
 		if (isActive()) {
-			renderer->strokeRectangle(bounds, &Theme::fg1);
+			renderer->strokeRectangle(
+				bounds,
+				&Theme::fg1
+			);
 		}
 	}
 
 	GalleryView::GalleryView() {
-		_itemsLayout.setGap(0);
+		_itemsLayout.setGap(itemGap);
 		*this += &_itemsLayout;
 		setItemLayout(&_itemsLayout);
-
-		_title.setFont(&Theme::fontNormal);
-		_title.setTextColor(&Theme::fg1);
-		_title.setText("Gallery");
-		*this += &_title;
 
 		_thermalView.setVisible(false);
 		*this += &_thermalView;
 	}
 
-	int32_t GalleryView::_lastSelectedIndex = 0;
+	int32_t GalleryView::_lastFileFromIndex = 0;
+	int32_t GalleryView::_lastFileSelectedIndex = 0;
 
 	GalleryView::~GalleryView() {
-		_lastSelectedIndex = getSelectedIndex();
+		_lastFileSelectedIndex = fileFromIndex;
+		_lastFileSelectedIndex = fileSelectedIndex;
 
-		for (const auto child : _itemsLayout)
+		for (const auto child : _itemsLayout) {
 			delete child;
+		}
 	}
 
 	void GalleryView::onEventAfterChildren(Event* event) {
@@ -112,94 +121,138 @@ namespace pizda {
 
 		auto& th = Thermaller::getInstance();
 
-		const auto pizda = [this, &th](const int32_t index) {
-			setSelectedIndex(std::clamp<int32_t>(index, 0, _itemsLayout.getChildrenCount() - 1));
-			th.audioPlayer.play(&Sounds::feedback);
-		};
-
 		if (je->type == JoystickEventType::hold) {
 			th.setMenuRoute(MenuRoute::gallery);
+
 			th.audioPlayer.play(&Sounds::feedback);
-		}
-		else if (je->type == JoystickEventType::left) {
-			if (getSelectedIndex() % itemsPerRow > 0) {
-				pizda(getSelectedIndex() - 1);
-			}
-		}
-		else if (je->type == JoystickEventType::right) {
-			if (getSelectedIndex() % itemsPerRow < itemsPerRow - 1) {
-				pizda(getSelectedIndex() + 1);
-			}
-		}
-		else if (je->type == JoystickEventType::down) {
-			if (_itemsLayout.getChildrenCount() - getSelectedIndex() > itemsPerRow) {
-				pizda(getSelectedIndex() + itemsPerRow);
-			}
-		}
-		else if (je->type == JoystickEventType::up) {
-			if (getSelectedIndex() >= itemsPerRow) {
-				pizda(getSelectedIndex() - itemsPerRow);
-			}
 		}
 		else if (je->type == JoystickEventType::release) {
-			if (_thermalView.isVisible()) {
-				_thermalView.setVisible(false);
-			}
-			else {
-				const auto galleryItem = getSelectedGalleryItem();
+			if (!fileNames.empty()) {
+				if (_thermalView.isVisible()) {
+					_thermalView.setVisible(false);
+				}
+				else {
+					const auto galleryItem = dynamic_cast<GalleryItemView*>(getSelectedItem());
 
-				_thermalView.frame = galleryItem->frame;
-				_thermalView.resetManualSpot();
-				_thermalView.setVisible(true);
-			}
+					_thermalView.frame = galleryItem->frame;
+					_thermalView.resetManualSpot();
+					_thermalView.setVisible(true);
+				}
 
-			th.audioPlayer.play(&Sounds::feedback);
+				th.audioPlayer.play(&Sounds::feedback);
+			}
+		}
+		else {
+			const int32_t selectionX = fileSelectedIndex % itemsPerRow;
+			const int32_t selectionY = fileSelectedIndex / itemsPerRow;
+			const int32_t selectionPageIndex = fileSelectedIndex / itemsPerPage;
+
+			const auto pizda = [this, &th, selectionPageIndex](const int32_t x, const int32_t y) {
+				if (x < 0 || x >= itemsPerRow)
+					return;
+
+				const int32_t newFileSelectedIndex = y * itemsPerRow + x;
+
+				if (newFileSelectedIndex < 0 || newFileSelectedIndex >= fileNames.size())
+					return;
+
+				fileSelectedIndex = newFileSelectedIndex;
+
+				const int32_t newPageIndex = newFileSelectedIndex / itemsPerPage;
+
+				if (newPageIndex != selectionPageIndex) {
+					fileFromIndex = newPageIndex * itemsPerPage;
+					updateItemViews();
+				}
+
+				updateSelectorIndexFromFileIndex();
+
+				th.audioPlayer.play(&Sounds::feedback);
+			};
+
+			if (je->type == JoystickEventType::left) {
+				pizda(selectionX - 1, selectionY);
+			}
+			else if (je->type == JoystickEventType::right) {
+				pizda(selectionX + 1, selectionY);
+			}
+			else if (je->type == JoystickEventType::up) {
+				pizda(selectionX, selectionY - 1);
+			}
+			else if (je->type == JoystickEventType::down) {
+				pizda(selectionX, selectionY + 1);
+			}
 		}
 
 		event->setHandled(true);
 	}
 
-	void GalleryView::updateList() {
-		_itemsLayout.removeAndDeleteChildren();
+	void GalleryView::updateFilenames() {
+		// Obtaining file list
+		fileNames.clear();
+		fileNames.reserve(itemsPerPage);
 
 		std::error_code ec;
-		fs::directory_iterator it(Paths::gallery, ec);
 
-		if (ec) {
-			ESP_LOGE(_logTag, "Failed to iterate dir %s", Paths::gallery);
-			return;
+		for (const auto& entry : fs::directory_iterator(Paths::gallery, ec)) {
+			if (!entry.is_regular_file(ec))
+				continue;
+
+			fileNames.push_back(entry.path().filename().string());
 		}
 
-		for (const auto& entry : it) {
-			const auto item = new GalleryItem();
-			item->setup(entry.path().string());
-			_itemsLayout += item;
+		// Sorting by name, desc
+		std::ranges::sort(fileNames, std::ranges::greater {});
 
-			if (_itemsLayout.getChildrenCount() >= itemsPerPage) {
-				break;
-			}
+		_itemsLayout.removeAndDeleteChildren();
+
+		// Creating ItemViews
+		for (size_t i = 0; i < std::min<size_t>(fileNames.size(), itemsPerPage); ++i) {
+			const auto itemView = new GalleryItemView(this);
+			_itemsLayout += itemView;
 		}
 
-		setSelectedIndex(std::min<int32_t>(_lastSelectedIndex, _itemsLayout.getChildrenCount() - 1));
+		updateItemViews();
+		updateSelectorIndexFromFileIndex();
 	}
 
-	GalleryItem* GalleryView::getSelectedGalleryItem() const {
-		return dynamic_cast<GalleryItem*>(getSelectedItem());
+	void GalleryView::updateSelectorIndexFromFileIndex() {
+		setSelectedIndex(fileSelectedIndex - fileFromIndex);
+	}
+
+	void GalleryView::updateItemViews() {
+		size_t fileIndex = fileFromIndex;
+
+		for (const auto child : _itemsLayout) {
+			const auto itemView = dynamic_cast<GalleryItemView*>(child);
+
+			if (fileIndex < fileNames.size()) {
+				itemView->load(fileIndex);
+				itemView->setVisible(true);
+
+				fileIndex++;
+			}
+			else {
+				itemView->setVisible(false);
+			}
+		}
 	}
 
 	void GalleryView::deleteSelectedGalleryItem() {
-		auto itemIndex = getSelectedIndex();
-		const auto item = getSelectedGalleryItem();
+		if (fileNames.empty())
+			return;
 
-		removeItemAt(itemIndex);
-		fs::remove(item->path.data());
-		delete item;
+		GalleryFilesystem::remove(fileNames[fileSelectedIndex].data());
+
+		fileNames.erase(fileNames.begin() + fileSelectedIndex);
 
 		// Updating selection
-		if (itemIndex > _itemsLayout.getChildrenCount() - 1)
-			itemIndex = _itemsLayout.getChildrenCount() - 1;
+		if (fileSelectedIndex > fileNames.size() - 1) {
+			fileSelectedIndex = fileNames.size() - 1;
+			fileFromIndex = fileSelectedIndex / itemsPerPage * itemsPerPage;
+		}
 
-		setSelectedIndex(itemIndex);
-		updateSelection();
+		updateItemViews();
+		updateSelectorIndexFromFileIndex();
 	}
 }

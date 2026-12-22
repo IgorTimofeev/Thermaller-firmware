@@ -110,9 +110,6 @@ namespace pizda {
 			Spot _manualSpot {};
 
 			int64_t _spotsInterpolationTimeUs = 0;
-
-			constexpr static uint32_t _shutterIntervalUs = 160'000;
-			int64_t _shutterTimeUs = 0;
 	};
 
 	class MLXThermalView : public ThermalView {
@@ -125,6 +122,9 @@ namespace pizda {
 
 		private:
 			std::array<int16_t, MLX90640::frameWidth * MLX90640::frameHeight> _frameCopy {};
+
+			constexpr static uint32_t _shutterIntervalUs = 160'000;
+			int64_t _shutterTimeUs = 0;
 	};
 
 	class GalleryThermalView : public ThermalView {

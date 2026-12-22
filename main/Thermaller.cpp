@@ -186,7 +186,7 @@ namespace pizda {
 			}
 			case Route::gallery: {
 				const auto gallery = new GalleryView();
-				gallery->updateList();
+				gallery->updateFilenames();
 				page = gallery;
 
 				break;

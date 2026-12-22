@@ -4,10 +4,15 @@
 #include <cstdint>
 #include <fstream>
 #include <filesystem>
+#include <vector>
 
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
 
+#include "Config.hpp"
+#include "Config.hpp"
+#include "Config.hpp"
+#include "Config.hpp"
 #include "Theme.hpp"
 #include "ThermalView.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
@@ -16,20 +21,25 @@
 namespace pizda {
 	using namespace YOBA;
 
-	class GalleryItem : public SelectorItem {
+	class GalleryView;
+
+	class GalleryItemView : public SelectorItem {
 		public:
-			GalleryItem();
+			GalleryItemView(GalleryView* galleryView);
 
-			void setup(const std::string_view pathValue);
+			void load(size_t fileIndexVal);
 
-			constexpr static uint8_t pixelSize = 2;
 			std::array<int16_t, MLX90640::frameWidth * MLX90640::frameHeight> frame {};
-			int16_t minTemp = MLX90640::maxMeasurableTemp;
-			int16_t maxTemp = MLX90640::minMeasurableTemp;
-			std::string path;
+			int16_t minTemp = 0;
+			int16_t maxTemp = 0;
+
+			size_t fileIndex = 0;
 
 		protected:
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
+
+		private:
+			GalleryView* _galleryView = nullptr;
 	};
 
 	class GalleryView : public Selector {
@@ -37,24 +47,35 @@ namespace pizda {
 			GalleryView();
 			~GalleryView() override;
 
-			void updateList();
+			constexpr static uint8_t itemGap = 2;
+			constexpr static uint8_t itemsPerRow = 4;
+			constexpr static uint8_t itemWidth = (Config::Display::resolution.getWidth() - (itemsPerRow - 1) * itemGap) / itemsPerRow;
+			constexpr static uint8_t itemHeight = itemWidth * MLX90640::frameWidth / MLX90640::frameHeight;
+			constexpr static uint8_t itemsPerColumn = (Config::Display::resolution.getHeight() + itemGap) / (itemHeight + itemGap);
+			constexpr static uint8_t itemsPerPage = itemsPerRow * itemsPerColumn;
 
-			GalleryItem* getSelectedGalleryItem() const;
 			void deleteSelectedGalleryItem();
+
+			std::vector<std::string> fileNames {};
+			int32_t fileFromIndex = 0;
+			int32_t fileSelectedIndex = 0;
+
+			void updateFilenames();
 
 		protected:
 			void onEventAfterChildren(Event* event) override;
 
 		private:
 			constexpr static auto _logTag = "Gallery";
-			constexpr static uint8_t itemsPerRow = 5;
-			constexpr static uint8_t itemsPerColumn = 5;
-			constexpr static uint8_t itemsPerPage = itemsPerRow * itemsPerColumn;
 
-			static int32_t _lastSelectedIndex;
+			static int32_t _lastFileFromIndex;
+			static int32_t _lastFileSelectedIndex;
 
-			TextView _title {};
 			WrapLayout _itemsLayout {};
 			GalleryThermalView _thermalView {};
+
+			void updateSelectorIndexFromFileIndex();
+
+			void updateItemViews();
 	};
 }
