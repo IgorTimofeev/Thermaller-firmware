@@ -114,8 +114,8 @@ namespace pizda {
 				spots.max = stream.readBool(_spotsMax, true);
 				spots.manual = stream.readBool(_spotsManual, true);
 
-				measurementBounds.horizontal = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 5 / 10);
-				measurementBounds.vertical = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 6 / 10);
+				measurementBounds.horizontal = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 6 / 10);
+				measurementBounds.vertical = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 5 / 10);
 
 				temperatureUnit = stream.readEnum<SettingsTemperatureUnit>(_temperatureUnit, SettingsTemperatureUnit::celsius);
 				palette = stream.readEnum<ThermalPalette>(_palette, ThermalPalette::hunting);

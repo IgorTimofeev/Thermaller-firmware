@@ -43,28 +43,23 @@ namespace pizda {
 
 		const auto& th = Thermaller::getInstance();
 
-		const auto x2 = bounds.getX2();
-		const auto y2 = bounds.getY2();
 		const auto maxMinTempDelta = maxTemp - minTemp;
 		const int16_t isotherm = th.settings.isotherm * 10;
 		const auto palette = ThermalView::getPaletteSpan(th.settings.palette);
 
 		renderer->fillRectangle(bounds, &Theme::batteryBad1);
 
-		constexpr static float pixelWidthF = static_cast<float>(GalleryView::itemWidth) / static_cast<float>(MLX90640::frameHeight);
-		constexpr static float pixelHeightF = static_cast<float>(GalleryView::itemHeight) / static_cast<float>(MLX90640::frameWidth);
+		constexpr static float pixelWidthF = static_cast<float>(GalleryView::itemWidth) / static_cast<float>(MLX90640::frameWidth);
+		constexpr static float pixelHeightF = static_cast<float>(GalleryView::itemHeight) / static_cast<float>(MLX90640::frameHeight);
 
 		size_t frameIndex = 0;
-		int32_t pixelX;
 
 		for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
-			pixelX = x2 - static_cast<int32_t>(static_cast<float>(frameY) * pixelWidthF + std::ceil(pixelWidthF)) + 1;
-
 			for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
 				renderer->fillRectangle(
 					Rectangle(
-						pixelX,
-						y2 - static_cast<int32_t>(static_cast<float>(frameX) * pixelHeightF + std::ceil(pixelHeightF)) + 1,
+						bounds.getX() + static_cast<int32_t>(static_cast<float>(frameX) * pixelWidthF),
+						bounds.getY() + static_cast<int32_t>(static_cast<float>(frameY) * pixelHeightF),
 						static_cast<uint16_t>(std::ceil(pixelWidthF)),
 						static_cast<uint16_t>(std::ceil(pixelHeightF))
 					),

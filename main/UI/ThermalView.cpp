@@ -99,26 +99,26 @@ namespace pizda {
 
 			if (joystickEvent->type == JoystickEventType::up) {
 				setManualSpot(
-					frameX + 1,
-					frameY
+					frameX,
+					frameY - 1
 				);
 			}
 			else if (joystickEvent->type == JoystickEventType::down) {
-				setManualSpot(
-					frameX - 1,
-					frameY
-				);
-			}
-			else if (joystickEvent->type == JoystickEventType::left) {
 				setManualSpot(
 					frameX,
 					frameY + 1
 				);
 			}
+			else if (joystickEvent->type == JoystickEventType::left) {
+				setManualSpot(
+					frameX - 1,
+					frameY
+				);
+			}
 			else if (joystickEvent->type == JoystickEventType::right) {
 				setManualSpot(
-					frameX,
-					frameY - 1
+					frameX + 1,
+					frameY
 				);
 			}
 		}
@@ -152,8 +152,8 @@ namespace pizda {
 			size_t frameIndex = 0;
 			int16_t frameTemp;
 
-			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
-				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
+			for (size_t frameY = 0; frameY < MLX90640::frameWidth; frameY++) {
+				for (size_t frameX = 0; frameX < MLX90640::frameHeight; frameX++) {
 					frameTemp = frame[frameIndex];
 
 					// Histogram min / max
@@ -252,15 +252,12 @@ namespace pizda {
 
 				// Interpolation itself
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					const int32_t screenX11 = x2 - frameY * _framePixelSize;
-
 				    for (uint8_t subPixelY = 0; subPixelY < _framePixelSize; ++subPixelY) {
 				    	// Taking weights for current row
 				        const auto weightYN = weightsN[subPixelY];
 				        const auto weightYP = weightsP[subPixelY];
 
 				        for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-				        	const int32_t screenY11 = y2 - frameX * _framePixelSize;
 
 				        	// Taking 4 adjacent points
 				            const int32_t t11 = interpolationFrame[frameY][frameX];
@@ -283,7 +280,10 @@ namespace pizda {
 				            	const auto interpolatedTemperature = static_cast<int16_t>((col1 * weightsN[subPixelX] + col2 * weightsP[subPixelX]) >> 8);
 
 				            	renderer->setPixel(
-				            		Point(screenX11 - subPixelY, screenY11 - subPixelX),
+				            		Point(
+				            			frameX * _framePixelSize + subPixelX,
+				            			frameY * _framePixelSize + subPixelY
+				            		),
 				            		getPaletteColor(
 				            			palette,
 				            			minHistogramTemp,
@@ -302,11 +302,13 @@ namespace pizda {
 			else {
 				Rectangle pBounds { 0, 0, _framePixelSize, _framePixelSize};
 
+				size_t frameIndex = 0;
+
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					pBounds.setX(x2 - _framePixelSize - frameY * _framePixelSize + 1);
+					pBounds.setY(bounds.getY() + frameY * _framePixelSize);
 
 					for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-						pBounds.setY(y2 - _framePixelSize - frameX * _framePixelSize + 1);
+						pBounds.setX(bounds.getX() + frameX * _framePixelSize);
 
 						renderer->fillRectangle(
 							pBounds,
@@ -316,9 +318,11 @@ namespace pizda {
 								maxHistogramTemp,
 								histogramMaxMinDelta,
 								isotherm,
-								frame[frameY * MLX90640::frameWidth + frameX]
+								frame[frameIndex]
 							)
 						);
+
+						frameIndex++;
 					}
 				}
 			}

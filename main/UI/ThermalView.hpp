@@ -48,7 +48,7 @@ namespace pizda {
 			void onEvent(Event* event) override;
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
-			constexpr static uint16_t _framePixelSize = Config::Display::resolution.getWidth() / MLX90640::frameHeight;
+			constexpr static uint16_t _framePixelSize = Config::Display::resolution.getWidth() / MLX90640::frameWidth;
 
 			constexpr static auto _font = &Theme::fontSmall;
 			constexpr static uint8_t _fontScale = 2;
@@ -71,8 +71,8 @@ namespace pizda {
 
 					static Point framePositionToScreen(const uint8_t frameX, const uint8_t frameY) {
 						return {
-							Config::Display::resolution.getWidth() - _framePixelSize / 2 - frameY * _framePixelSize,
-							Config::Display::resolution.getHeight() - _framePixelSize / 2 - frameX * _framePixelSize
+							frameX * _framePixelSize + _framePixelSize / 2,
+							frameY * _framePixelSize + _framePixelSize / 2
 						};
 					}
 

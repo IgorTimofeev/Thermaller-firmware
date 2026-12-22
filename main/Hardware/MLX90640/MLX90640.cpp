@@ -142,15 +142,18 @@ namespace pizda {
 		int32_t avgFrameTempSum = 0;
 		size_t avgFrameTempCount = 0;
 
-		size_t frameIndex = 0;
+		size_t rawFrameIndex = 0;
+		size_t frameIndex;
+		float rawTemp;
 		int16_t frameTemp;
 
-		float rawTemp;
-
 		// Processing raw frame
-		for (size_t frameY = 0; frameY < frameHeight; frameY++) {
-			for (size_t frameX = 0; frameX < frameWidth; frameX++) {
-				rawTemp = _rawFrame[frameIndex];
+		for (size_t rawFrameY = 0; rawFrameY < frameWidth; rawFrameY++) {
+			for (size_t rawFrameX = 0; rawFrameX < frameHeight; rawFrameX++) {
+				rawTemp = _rawFrame[rawFrameIndex];
+
+				// Swapping X/Y, mirroring frame
+				frameIndex = (frameHeight - 1 - rawFrameX) * frameWidth + (frameWidth - 1 - rawFrameY);
 
 				// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
 				// We will mark such pixels as shitty ones and replace with average values later
@@ -167,7 +170,7 @@ namespace pizda {
 					avgFrameTempCount++;
 				}
 
-				frameIndex++;
+				rawFrameIndex++;
 			}
 		}
 

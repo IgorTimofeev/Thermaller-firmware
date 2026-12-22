@@ -50,7 +50,7 @@ namespace pizda {
 			constexpr static uint8_t itemGap = 2;
 			constexpr static uint8_t itemsPerRow = 4;
 			constexpr static uint8_t itemWidth = (Config::Display::resolution.getWidth() - (itemsPerRow - 1) * itemGap) / itemsPerRow;
-			constexpr static uint8_t itemHeight = itemWidth * MLX90640::frameWidth / MLX90640::frameHeight;
+			constexpr static uint8_t itemHeight = itemWidth * MLX90640::frameHeight / MLX90640::frameWidth;
 			constexpr static uint8_t itemsPerColumn = (Config::Display::resolution.getHeight() + itemGap) / (itemHeight + itemGap);
 			constexpr static uint8_t itemsPerPage = itemsPerRow * itemsPerColumn;
 

@@ -21,8 +21,8 @@ namespace pizda {
 	    public:
 	        MLX90640() = default;
 
-	        constexpr static uint8_t frameWidth = 32;
-	        constexpr static uint8_t frameHeight = 24;
+	        constexpr static uint8_t frameWidth = 24;
+	        constexpr static uint8_t frameHeight = 32;
 
 	        constexpr static int16_t minMeasurableTemp = -40;
 	        constexpr static int16_t maxMeasurableTemp = 300;
