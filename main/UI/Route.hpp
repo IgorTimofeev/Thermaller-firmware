@@ -4,7 +4,7 @@
 
 namespace pizda {
 	enum class Route : uint8_t {
-		thermal,
+		capture,
 		gallery
 	};
 }

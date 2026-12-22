@@ -1,17 +1,17 @@
-#include "UI/Menu/Thermal/SensorMenuPage.hpp"
+#include "UI/Menu/Measurement/SettingsMenuPage.hpp"
 
 #include "Settings/Settings.hpp"
 #include "Thermaller.hpp"
 
 namespace pizda {
-	SampleRateMenuItem::SampleRateMenuItem() {
+	SensorSampleRateMenuItem::SensorSampleRateMenuItem() {
 		setText("Sample rate");
 		setIcon(&Images::menuIconSensorSampleRate);
 		setVariantCount(static_cast<uint8_t>(SettingsSensorSampleRate::maxValue) + 1);
 		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.sensorSampleRate));
 	}
 
-	void SampleRateMenuItem::onJoystickEvent(JoystickEvent* event) {
+	void SensorSampleRateMenuItem::onJoystickEvent(JoystickEvent* event) {
 		VariantMenuItem::onJoystickEvent(event);
 
 		if (event->type != JoystickEventType::left && event->type != JoystickEventType::right)
@@ -24,7 +24,7 @@ namespace pizda {
 		th.MLX.setRefreshRateFromSettings();
 	}
 
-	const char* SampleRateMenuItem::variantToString() {
+	const char* SensorSampleRateMenuItem::variantToString() {
 		switch (static_cast<SettingsSensorSampleRate>(getVariantIndex())) {
 			case SettingsSensorSampleRate::hz0_5: return "0.5 Hz";
 			case SettingsSensorSampleRate::hz1: return "1 Hz";
@@ -37,14 +37,14 @@ namespace pizda {
 		}
 	}
 
-	ModeMenuItem::ModeMenuItem() {
+	SensorModeMenuItem::SensorModeMenuItem() {
 		setText("Mode");
 		setIcon(&Images::menuIconSensorMode);
 		setVariantCount(static_cast<uint8_t>(SettingsSensorMode::maxValue) + 1);
 		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.sensorMode));
 	}
 
-	void ModeMenuItem::onJoystickEvent(JoystickEvent* event) {
+	void SensorModeMenuItem::onJoystickEvent(JoystickEvent* event) {
 		VariantMenuItem::onJoystickEvent(event);
 
 		if (event->type != JoystickEventType::left && event->type != JoystickEventType::right)
@@ -57,7 +57,7 @@ namespace pizda {
 		th.MLX.setModeFromSettings();
 	}
 
-	const char* ModeMenuItem::variantToString() {
+	const char* SensorModeMenuItem::variantToString() {
 		switch (static_cast<SettingsSensorMode>(getVariantIndex())) {
 			case SettingsSensorMode::chess: return "Chess";
 			default: return "Interleaved";
@@ -81,16 +81,16 @@ namespace pizda {
 		th.settings.writeLater();
 	}
 
-	SensorMenuPage::SensorMenuPage() : MenuPage("Sensor") {
+	SettingsMenuPage::SettingsMenuPage() : MenuPage("Settings") {
 		addItems({
-			&sampleRateItem,
-			&modeItem,
-			&interpolationItem,
+			&sensorSampleRateItem,
+			&sensorModeItem,
+			&frameInterpolationItem,
 			&backItem
 		});
 
 		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
 
-	uint8_t SensorMenuPage::_lastSelectedIndex = 0;
+	uint8_t SettingsMenuPage::_lastSelectedIndex = 0;
 }

@@ -48,6 +48,19 @@ namespace pizda {
 
 		setRefreshRateFromSettings();
 		setModeFromSettings();
+
+		xTaskCreatePinnedToCore(
+			[](void* arg) {
+				while (true)
+					static_cast<MLX90640*>(arg)->tick();
+			},
+			"MLX",
+			8 * 1024,
+			this,
+			20,
+			nullptr,
+			1
+		);
 	}
 
 	void MLX90640::setRefreshRateFromSettings() {
@@ -108,11 +121,11 @@ namespace pizda {
 		// Computing reflected temperature. Ideally, it should be determined manually by known surroundings
 		// temperature like walls, floor, etc. But for approximate estimation we could use
 		// internal sensor temperature (which will be higher, ofc) and subtract ~5-12 degrees from it
-		ambientTemperature = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
+		ambientTemp = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
 
 		const auto reflectedTemperature =
 			th.settings.reflectedTemperatureAuto
-			? ambientTemperature
+			? ambientTemp
 			: th.settings.reflectedTemperatureValue;
 
 		// Computing temperatures from raw frame data
@@ -123,12 +136,61 @@ namespace pizda {
 			&_params,
 			static_cast<float>(th.settings.emissivityPercent) / 100.f,
 			reflectedTemperature,
-			frame.data()
+			_rawFrame.data()
 		);
+
+		int32_t avgFrameTempSum = 0;
+		size_t avgFrameTempCount = 0;
+
+		size_t frameIndex = 0;
+		int16_t frameTemp;
+
+		float rawTemp;
+
+		// Processing raw frame
+		for (size_t frameY = 0; frameY < frameHeight; frameY++) {
+			for (size_t frameX = 0; frameX < frameWidth; frameX++) {
+				rawTemp = _rawFrame[frameIndex];
+
+				// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
+				// We will mark such pixels as shitty ones and replace with average values later
+				if (std::isnan(rawTemp)) {
+					frame[frameIndex] = _frameShittyTemp;
+				}
+				else {
+					// Converting source float temperature into integer value with factor of 10
+					// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
+					frameTemp = static_cast<int16_t>(rawTemp * 10.f);
+					frame[frameIndex] = frameTemp;
+
+					avgFrameTempSum += frameTemp;
+					avgFrameTempCount++;
+				}
+
+				frameIndex++;
+			}
+		}
+
+		// Computing average temperature
+		avgFrameTemp = avgFrameTempSum / avgFrameTempCount;
+
+		// Replacing all shitty pixels with computed average value
+		for (auto& i : frame)
+			if (i == _frameShittyTemp)
+				i = avgFrameTemp;
 
 		xSemaphoreGive(frameMutex);
 
 		// ESP_LOGI(_logTag, "766 = %f, 767 = %f", frame[766], frame[767]);
+	}
+
+	void MLX90640::indexToPosition(const size_t index, uint8_t& x, uint8_t& y) {
+		x = index % frameWidth;
+		y = index / frameWidth;
+	}
+
+	size_t MLX90640::positionToIndex(const uint8_t x, const uint8_t y) {
+		return y * frameWidth + x;
 	}
 
 	void MLX90640::printEEPROMData() {

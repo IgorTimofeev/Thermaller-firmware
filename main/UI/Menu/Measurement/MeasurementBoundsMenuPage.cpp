@@ -1,4 +1,4 @@
-#include "UI/Menu/Thermal/MeasurementBoundsMenuPage.hpp"
+#include "UI/Menu/Measurement/MeasurementBoundsMenuPage.hpp"
 
 #include "Thermaller.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"

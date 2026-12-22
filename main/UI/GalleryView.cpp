@@ -3,6 +3,7 @@
 #include <ranges>
 
 #include "UI/GalleryView.hpp"
+#include "UI/ThermalView.hpp"
 #include "Settings/GalleryFilesystem.hpp"
 #include "Thermaller.hpp"
 #include "Resources/Sounds.hpp"
@@ -16,7 +17,7 @@ namespace pizda {
 	}
 
 	void GalleryItem::setup(const std::string_view pathValue) {
-		ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
+		// ESP_LOGI("GalleryItem", "Loading %s", pathValue.data());
 
 		path = pathValue;
 
@@ -37,18 +38,17 @@ namespace pizda {
 	void GalleryItem::onRender(Renderer* renderer, const Rectangle& bounds) {
 		SelectorItem::onRender(renderer, bounds);
 
+		const auto& th = Thermaller::getInstance();
+
 		const auto x2 = bounds.getX2();
 		const auto y2 = bounds.getY2();
-		const auto& th = Thermaller::getInstance();
 		const auto maxMinTempDelta = maxTemp - minTemp;
+		const int16_t isotherm = th.settings.isotherm * 10;
+		const auto palette = ThermalView::getPaletteSpan(th.settings.palette);
 
 		renderer->fillRectangle(bounds, &Theme::batteryBad1);
 
 		size_t frameIndex = 0;
-		int16_t temp;
-
-		const auto palette = th.settings.getPaletteSpan();
-		size_t paletteIndex;
 
 		Rectangle pBounds { 0, 0, pixelSize, pixelSize};
 
@@ -56,17 +56,18 @@ namespace pizda {
 			pBounds.setX(x2 - pixelSize - frameY * pixelSize + 1);
 
 			for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
-				temp = frame[frameIndex];
-				paletteIndex = (temp - minTemp) * palette.size() / maxMinTempDelta;
-
-				if (paletteIndex >= palette.size())
-					paletteIndex = palette.size() - 1;
-
 				pBounds.setY(y2 - pixelSize - frameX * pixelSize + 1);
 
 				renderer->fillRectangle(
 					pBounds,
-					&palette[paletteIndex]
+					ThermalView::getPaletteColor(
+						palette,
+						minTemp,
+						maxTemp,
+						maxMinTempDelta,
+						isotherm,
+						frame[frameIndex]
+					)
 				);
 
 				frameIndex++;
@@ -101,8 +102,8 @@ namespace pizda {
 			delete child;
 	}
 
-	void GalleryView::onEventBeforeChildren(Event* event) {
-		Layout::onEventBeforeChildren(event);
+	void GalleryView::onEventAfterChildren(Event* event) {
+		Layout::onEventAfterChildren(event);
 
 		const auto je = event->as<JoystickEvent>();
 
@@ -111,13 +112,14 @@ namespace pizda {
 
 		auto& th = Thermaller::getInstance();
 
-		const auto pizda = [this](const int32_t index) {
+		const auto pizda = [this, &th](const int32_t index) {
 			setSelectedIndex(std::clamp<int32_t>(index, 0, _itemsLayout.getChildrenCount() - 1));
-			updateThermalViewFrame();
+			th.audioPlayer.play(&Sounds::feedback);
 		};
 
 		if (je->type == JoystickEventType::hold) {
 			th.setMenuRoute(MenuRoute::gallery);
+			th.audioPlayer.play(&Sounds::feedback);
 		}
 		else if (je->type == JoystickEventType::left) {
 			if (getSelectedIndex() % itemsPerRow > 0) {
@@ -144,12 +146,16 @@ namespace pizda {
 				_thermalView.setVisible(false);
 			}
 			else {
-				updateThermalViewFrame();
+				const auto galleryItem = getSelectedGalleryItem();
+
+				_thermalView.frame = galleryItem->frame;
+				_thermalView.resetManualSpot();
 				_thermalView.setVisible(true);
 			}
+
+			th.audioPlayer.play(&Sounds::feedback);
 		}
 
-		th.audioPlayer.play(&Sounds::feedback);
 		event->setHandled(true);
 	}
 
@@ -182,25 +188,18 @@ namespace pizda {
 	}
 
 	void GalleryView::deleteSelectedGalleryItem() {
-		const auto galleryItem = getSelectedGalleryItem();
+		auto itemIndex = getSelectedIndex();
+		const auto item = getSelectedGalleryItem();
 
-		if (!galleryItem)
-			return;
+		removeItemAt(itemIndex);
+		fs::remove(item->path.data());
+		delete item;
 
-		fs::remove(galleryItem->path.data());
-		galleryItem->removeFromParent();
-		delete galleryItem;
+		// Updating selection
+		if (itemIndex > _itemsLayout.getChildrenCount() - 1)
+			itemIndex = _itemsLayout.getChildrenCount() - 1;
 
-		if (getSelectedIndex() > _itemsLayout.getChildrenCount() - 1)
-			setSelectedIndex(_itemsLayout.getChildrenCount() - 1);
-	}
-
-	void GalleryView::updateThermalViewFrame() {
-		const auto galleryItem = getSelectedGalleryItem();
-
-		if (!galleryItem)
-			return;
-
-		_thermalView.frame = galleryItem->frame;
+		setSelectedIndex(itemIndex);
+		updateSelection();
 	}
 }

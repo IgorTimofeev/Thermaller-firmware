@@ -9,9 +9,9 @@
 #include "UI/Menu/MenuRoute.hpp"
 
 namespace pizda {
-	class SampleRateMenuItem : public VariantMenuItem {
+	class SensorSampleRateMenuItem : public VariantMenuItem {
 		public:
-			SampleRateMenuItem();
+			SensorSampleRateMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 
@@ -19,9 +19,9 @@ namespace pizda {
 			const char* variantToString() override;
 	};
 
-	class ModeMenuItem : public VariantMenuItem {
+	class SensorModeMenuItem : public VariantMenuItem {
 		public:
-			ModeMenuItem();
+			SensorModeMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 
@@ -36,14 +36,14 @@ namespace pizda {
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
-	class SensorMenuPage : public MenuPage {
+	class SettingsMenuPage : public MenuPage {
 		public:
-			SensorMenuPage();
+			SettingsMenuPage();
 
-			SampleRateMenuItem sampleRateItem {};
-			ModeMenuItem modeItem {};
-			InterpolationMenuItem interpolationItem {};
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::thermal };
+			SensorSampleRateMenuItem sensorSampleRateItem {};
+			SensorModeMenuItem sensorModeItem {};
+			InterpolationMenuItem frameInterpolationItem {};
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::capture };
 
 		private:
 			static uint8_t _lastSelectedIndex;

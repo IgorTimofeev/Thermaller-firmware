@@ -13,6 +13,7 @@
 #include "Config.hpp"
 #include "Theme.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
+#include "Settings/Settings.hpp"
 
 namespace pizda {
 	using namespace YOBA;
@@ -23,24 +24,37 @@ namespace pizda {
 
 			std::span<int16_t> frame {};
 
+			int16_t minFrameTemp = 0;
+			int16_t maxFrameTemp = 0;
+
+			int16_t minHistogramTemp = 0;
+			int16_t maxHistogramTemp = 0;
+
+			static std::span<const RGB565Color> getPaletteSpan(const ThermalPalette palette);
+
+			static const Color* getPaletteColor(
+				const std::span<const RGB565Color> palette,
+				const int16_t histogramMinTemp,
+				const int16_t histogramMaxTemp,
+				const int16_t histogramMaxMinDelta,
+				const int16_t isotherm,
+				int16_t temp
+			);
+
+			void resetManualSpot();
+
 		protected:
 			void onTick() override;
 			void onEvent(Event* event) override;
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
-			constexpr static int16_t _frameShittyTemp = std::numeric_limits<int16_t>::min();
 			constexpr static uint16_t _framePixelSize = Config::Display::resolution.getWidth() / MLX90640::frameHeight;
 
 			constexpr static auto _font = &Theme::fontSmall;
 			constexpr static uint8_t _fontScale = 2;
 			constexpr static uint8_t _textShadowOffset = 1;
 
-			bool copyFrameFromMLX = true;
 			bool enableSpotsInterpolation = true;
-
-			static int32_t frameXToScreen(const uint8_t frameX);
-			static int32_t frameYToScreen(const uint8_t frameY);
-			static Point framePointToScreen(const Point& framePosition);
 
 			static float celsiusToFahrenheit(const float celsius) noexcept;
 			static float celsiusToKelvin(const float celsius) noexcept;
@@ -51,16 +65,30 @@ namespace pizda {
 
 			class Spot {
 				public:
-					Point framePosition { -1, -1 };
+					size_t frameIndex = 0;
+					int16_t temp = 0;
 					Vector2F screenPosition {};
 
+					static Point framePositionToScreen(const uint8_t frameX, const uint8_t frameY) {
+						return {
+							Config::Display::resolution.getWidth() - _framePixelSize / 2 - frameY * _framePixelSize,
+							Config::Display::resolution.getHeight() - _framePixelSize / 2 - frameX * _framePixelSize
+						};
+					}
+
 					void updateScreenPositionDirectly() {
-						screenPosition = framePointToScreen(framePosition);
+						uint8_t frameX, frameY;
+						MLX90640::indexToPosition(frameIndex, frameX, frameY);
+
+						screenPosition = framePositionToScreen(frameX, frameY);
 					}
 
 					void interpolateScreenPosition(const float factor) {
 						if (_initialized) {
-							const auto targetPosition = framePointToScreen(framePosition);
+							uint8_t frameX, frameY;
+							MLX90640::indexToPosition(frameIndex, frameX, frameY);
+
+							const auto targetPosition = framePositionToScreen(frameX, frameY);
 
 							screenPosition.setX(EMAFilter::apply(screenPosition.getX(), targetPosition.getX(), factor));
 							screenPosition.setY(EMAFilter::apply(screenPosition.getY(), targetPosition.getY(), factor));
@@ -81,12 +109,10 @@ namespace pizda {
 			Spot _maxSpot {};
 			Spot _manualSpot {};
 
-			int64_t _interpolationTimeUs = 0;
+			int64_t _spotsInterpolationTimeUs = 0;
 
 			constexpr static uint32_t _shutterIntervalUs = 160'000;
 			int64_t _shutterTimeUs = 0;
-
-			void interpolate();
 	};
 
 	class MLXThermalView : public ThermalView {

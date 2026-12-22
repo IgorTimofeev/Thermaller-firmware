@@ -10,12 +10,13 @@
 #include "Resources/Images.hpp"
 
 namespace pizda {
-	class GalleryMenuPage : public MenuPage {
+	class GalleryModeMenuPage : public MenuPage {
 		public:
-			GalleryMenuPage();
+			GalleryModeMenuPage();
 
 			CallbackMenuItem deleteItem {};
-			RouteMenuItem thermalItem { &Images::menuIconEnvironment, "Thermal", Route::thermal };
+			MenuRouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
+			RouteMenuItem captureModeItem { &Images::menuIconCaptureMode, "Capture", Route::capture };
 			CloseMenuItem closeItem {};
 	};
 }

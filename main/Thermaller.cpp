@@ -130,27 +130,13 @@ namespace pizda {
 		// Thermal sensor
 		MLX.setup(&I2CMasterBus);
 
-		xTaskCreatePinnedToCore(
-			[](void* arg) {
-				while (true) {
-					static_cast<MLX90640*>(arg)->tick();
-				}
-			},
-			"MLX",
-			4 * 1024,
-			&MLX,
-			20,
-			nullptr,
-			1
-		);
-
 		// -------------------------------- UI --------------------------------
 
 		application.setRenderer(&renderer);
 		application.setBackgroundColor(&Theme::bg1);
 
 		application += &routeLayout;
-		setRoute(Route::thermal);
+		setRoute(Route::capture);
 
 		// -------------------------------- Main loop --------------------------------
 
@@ -194,7 +180,7 @@ namespace pizda {
 		routeLayout.removeAndDeleteChildren();
 
 		switch (_route) {
-			case Route::thermal: {
+			case Route::capture: {
 				page = new MLXThermalView();
 				break;
 			}

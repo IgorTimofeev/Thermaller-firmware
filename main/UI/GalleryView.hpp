@@ -43,7 +43,7 @@ namespace pizda {
 			void deleteSelectedGalleryItem();
 
 		protected:
-			void onEventBeforeChildren(Event* event) override;
+			void onEventAfterChildren(Event* event) override;
 
 		private:
 			constexpr static auto _logTag = "Gallery";
@@ -56,7 +56,5 @@ namespace pizda {
 			TextView _title {};
 			WrapLayout _itemsLayout {};
 			GalleryThermalView _thermalView {};
-
-			void updateThermalViewFrame();
 	};
 }

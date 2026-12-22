@@ -1,4 +1,4 @@
-#include "UI/Menu/Thermal/SpotsMenuPage.hpp"
+#include "UI/Menu/Measurement/SpotsMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -59,6 +59,7 @@ namespace pizda {
 			&minItem,
 			&maxItem,
 			&manualItem,
+			&boundsItem,
 			&backItem
 		});
 

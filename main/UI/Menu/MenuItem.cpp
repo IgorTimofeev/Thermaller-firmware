@@ -238,8 +238,12 @@ namespace pizda {
 		if (event->type != JoystickEventType::release)
 			return;
 
-		if (_callback)
-			_callback();
+		if (!_callback)
+			return;
+
+		_callback();
+
+		Thermaller::getInstance().audioPlayer.play(&Sounds::feedback);
 	}
 
 	void IntMenuItem::onJoystickEvent(JoystickEvent* event) {

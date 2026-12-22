@@ -1,4 +1,4 @@
-#include "UI/Menu/Thermal/PaletteMenuPage.hpp"
+#include "UI/Menu/Generic/PaletteMenuPage.hpp"
 
 #include <utility>
 

@@ -17,23 +17,111 @@
 
 namespace pizda {
 	ThermalView::ThermalView() {
-		_manualSpot.framePosition = {
+		resetManualSpot();
+	}
+
+	std::span<const RGB565Color> ThermalView::getPaletteSpan(const ThermalPalette palette) {
+		std::span<const RGB565Color> result;
+
+		switch (palette) {
+			case ThermalPalette::hunting: result = Theme::thermalPaletteHunting; break;
+			case ThermalPalette::ironbow: result = Theme::thermalPaletteIronbow; break;
+			case ThermalPalette::arctic: result = Theme::thermalPaletteArctic; break;
+			case ThermalPalette::whiteHot: result = Theme::thermalPaletteWhiteHot; break;
+			case ThermalPalette::blackHot: result = Theme::thermalPaletteBlackHot; break;
+		}
+
+		return result;
+	}
+
+	const Color* ThermalView::getPaletteColor(
+		const std::span<const RGB565Color> palette,
+		const int16_t histogramMinTemp,
+		const int16_t histogramMaxTemp,
+		const int16_t histogramMaxMinDelta,
+		const int16_t isotherm,
+		int16_t temp
+	) {
+		if (histogramMaxMinDelta == 0)
+			return &palette[0];
+
+		temp = std::clamp(temp, histogramMinTemp, histogramMaxTemp);
+
+		if (temp >= isotherm)
+			return &Theme::isotherm;
+
+		size_t paletteIndex = (temp - histogramMinTemp) * palette.size() / histogramMaxMinDelta;
+
+		if (paletteIndex >= palette.size())
+			paletteIndex = palette.size() - 1;
+
+		return &palette[paletteIndex];
+	}
+
+	void ThermalView::resetManualSpot() {
+		_manualSpot.frameIndex = MLX90640::positionToIndex(
 			MLX90640::frameWidth / 2,
 			MLX90640::frameHeight / 2
-		};
+		);
 
 		_manualSpot.updateScreenPositionDirectly();
 	}
 
 	void ThermalView::onTick() {
-		interpolate();
 		invalidate();
 	}
 
 	void ThermalView::onEvent(Event* event) {
 		Control::onEvent(event);
 
+		const auto joystickEvent = event->as<JoystickEvent>();
 
+		if (!joystickEvent)
+			return;
+
+		auto& th = Thermaller::getInstance();
+
+		if (th.settings.spots.manual) {
+			const auto setManualSpot = [this, &th, event](const int16_t frameX, const int16_t frameY) {
+				_manualSpot.frameIndex = MLX90640::positionToIndex(
+					std::clamp<int32_t>(frameX, 0, MLX90640::frameWidth - 1),
+					std::clamp<int32_t>(frameY, 0, MLX90640::frameHeight - 1)
+				);
+
+				_manualSpot.updateScreenPositionDirectly();
+
+				th.audioPlayer.play(&Sounds::feedback);
+				event->setHandled(true);
+			};
+
+			uint8_t frameX, frameY;
+			MLX90640::indexToPosition(_manualSpot.frameIndex, frameX, frameY);
+
+			if (joystickEvent->type == JoystickEventType::up) {
+				setManualSpot(
+					frameX + 1,
+					frameY
+				);
+			}
+			else if (joystickEvent->type == JoystickEventType::down) {
+				setManualSpot(
+					frameX - 1,
+					frameY
+				);
+			}
+			else if (joystickEvent->type == JoystickEventType::left) {
+				setManualSpot(
+					frameX,
+					frameY + 1
+				);
+			}
+			else if (joystickEvent->type == JoystickEventType::right) {
+				setManualSpot(
+					frameX,
+					frameY - 1
+				);
+			}
+		}
 	}
 
 	void ThermalView::onRender(Renderer* renderer, const Rectangle& bounds) {
@@ -43,153 +131,91 @@ namespace pizda {
 		const auto x2 = bounds.getX2();
 		const auto y2 = bounds.getY2();
 		const auto& center = bounds.getCenter();
-
 		std::array<char, 8> text;
 
-		// Fetching latest MLX frame. Since rendering might take a while, it would be nice to copy it
+		minFrameTemp = std::numeric_limits<int16_t>::max();
+		maxFrameTemp = std::numeric_limits<int16_t>::min();
 
-		int16_t histogramMinTemp = 0;
-		int16_t histogramMaxTemp = 0;
+		_minSpot.frameIndex = 0;
+		_minSpot.temp = std::numeric_limits<int16_t>::max();
 
-		int32_t histogramAvgTempSum = 0;
-		size_t histogramAvgTempCount = 0;
+		_maxSpot.frameIndex = 0;
+		_maxSpot.temp = std::numeric_limits<int16_t>::min();
 
+		// Processing frame - computing histogram range, determining spot temperatures
 		{
-			int16_t histogramFrameMinTemp = std::numeric_limits<int16_t>::max();
-			int16_t histogramFrameMaxTemp = std::numeric_limits<int16_t>::min();
-
-			int16_t spotMinTemp = std::numeric_limits<int16_t>::max();
-			int16_t spotMaxTemp = std::numeric_limits<int16_t>::min();
-
-			int32_t spotMinX = 0;
-			int32_t spotMinY = 0;
-
-			int32_t spotMaxX = 0;
-			int32_t spotMaxY = 0;
-
-			uint8_t measurementBoundsX = MLX90640::frameWidth / 2 - th.settings.measurementBounds.horizontal / 2;
-			uint8_t measurementBoundsY = MLX90640::frameHeight / 2 - th.settings.measurementBounds.vertical / 2;
-			uint8_t measurementBoundsX2 = measurementBoundsX + th.settings.measurementBounds.horizontal - 1;
-			uint8_t measurementBoundsY2 = measurementBoundsY + th.settings.measurementBounds.vertical - 1;
+			const uint8_t measurementBoundsX = MLX90640::frameWidth / 2 - th.settings.measurementBounds.horizontal / 2;
+			const uint8_t measurementBoundsY = MLX90640::frameHeight / 2 - th.settings.measurementBounds.vertical / 2;
+			const uint8_t measurementBoundsX2 = measurementBoundsX + th.settings.measurementBounds.horizontal - 1;
+			const uint8_t measurementBoundsY2 = measurementBoundsY + th.settings.measurementBounds.vertical - 1;
 
 			size_t frameIndex = 0;
 			int16_t frameTemp;
 
-			float MLXTemp;
-
-			// Copying measured temperatures
-			if (copyFrameFromMLX)
-				xSemaphoreTake(th.MLX.frameMutex, portMAX_DELAY);
-
 			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
 				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
-					MLXTemp = th.MLX.frame[frameIndex];
+					frameTemp = frame[frameIndex];
 
-					// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
-					// We will mark such pixels as shitty ones and replace with average values later
-					if (std::isnan(MLXTemp)) {
-						if (copyFrameFromMLX)
-							frame[frameIndex] = _frameShittyTemp;
-					}
-					else {
-						// Copying source float temperature and converting it to integer value with factor of 10
-						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-						if (copyFrameFromMLX) {
-							frameTemp = static_cast<int16_t>(MLXTemp * 10.f);
-							frame[frameIndex] = frameTemp;
+					// Histogram min / max
+					if (frameTemp < minFrameTemp)
+						minFrameTemp = frameTemp;
+
+					if (frameTemp > maxFrameTemp)
+						maxFrameTemp = frameTemp;
+
+					// Spots min / max
+					if (
+						frameX >= measurementBoundsX
+						&& frameY >= measurementBoundsY
+						&& frameX <= measurementBoundsX2
+						&& frameY <= measurementBoundsY2
+					) {
+						if (frameTemp < _minSpot.temp) {
+							_minSpot.frameIndex = frameIndex;
+							_minSpot.temp = frameTemp;
 						}
-						else {
-							frameTemp = frame[frameIndex];
-						}
 
-						// Computing histogram min / max / avg temperatures
-						if (frameTemp < histogramFrameMinTemp)
-							histogramFrameMinTemp = frameTemp;
-
-						if (frameTemp > histogramFrameMaxTemp)
-							histogramFrameMaxTemp = frameTemp;
-
-						histogramAvgTempSum += frameTemp;
-						histogramAvgTempCount++;
-
-						// Computing spots min/max temperatures
-						if (
-							frameX >= measurementBoundsX
-							&& frameY >= measurementBoundsY
-							&& frameX <= measurementBoundsX2
-							&& frameY <= measurementBoundsY2
-						) {
-							if (frameTemp < spotMinTemp) {
-								spotMinX = frameX;
-								spotMinY = frameY;
-								spotMinTemp = frameTemp;
-							}
-
-							if (frameTemp > spotMaxTemp) {
-								spotMaxX = frameX;
-								spotMaxY = frameY;
-								spotMaxTemp = frameTemp;
-							}
+						if (frameTemp > _maxSpot.temp) {
+							_maxSpot.frameIndex = frameIndex;
+							_maxSpot.temp = frameTemp;
 						}
 					}
 
 					frameIndex++;
 				}
 			}
-
-			if (copyFrameFromMLX)
-				xSemaphoreGive(th.MLX.frameMutex);
-
-			// Computing average temperature
-			histogramAvgTempSum /= histogramAvgTempCount;
-
-			// Replacing all shitty pixels with computed average value
-			for (auto& i : frame) {
-				if (i == _frameShittyTemp) {
-					i = static_cast<int16_t>(histogramAvgTempSum);
-				}
-			}
-
-			// Updating spots
-			_minSpot.framePosition = Point(spotMinX, spotMinY);
-			_maxSpot.framePosition = Point(spotMaxX, spotMaxY);
-
-			// Applying histogram range
-			if (th.settings.histogram.rangeAuto) {
-				histogramMinTemp = histogramFrameMinTemp;
-				histogramMaxTemp = histogramFrameMaxTemp;
-			}
-			else {
-				histogramMinTemp = th.settings.histogram.rangeMin * 10;
-				histogramMaxTemp = th.settings.histogram.rangeMax * 10;
-			}
 		}
 
-		const auto hMaxMinDelta = histogramMaxTemp - histogramMinTemp;
+		// Applying histogram range
+		if (th.settings.histogram.rangeAuto) {
+			minHistogramTemp = minFrameTemp;
+			maxHistogramTemp = maxFrameTemp;
+		}
+		else {
+			minHistogramTemp = th.settings.histogram.rangeMin * 10;
+			maxHistogramTemp = th.settings.histogram.rangeMax * 10;
+		}
+
+		const auto histogramMaxMinDelta = maxHistogramTemp - minHistogramTemp;
+
+		// Updating spot positions
+		if (enableSpotsInterpolation) {
+			const auto delaTimeUs = esp_timer_get_time() - _spotsInterpolationTimeUs;
+
+			const auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
+			_minSpot.interpolateScreenPosition(factor);
+			_maxSpot.interpolateScreenPosition(factor);
+
+			_spotsInterpolationTimeUs = esp_timer_get_time();
+		}
+		else {
+			_minSpot.updateScreenPositionDirectly();
+			_maxSpot.updateScreenPositionDirectly();
+		}
 
 		// Determining which palette to use
-		const auto palette = th.settings.getPaletteSpan();
-
-		const auto getTemperatureColor = [hMaxMinDelta, histogramMinTemp, histogramMaxTemp, palette, &th](int16_t t) -> const RGB565Color* {
-			t = std::clamp(t, histogramMinTemp, histogramMaxTemp);
-
-			if (t >= th.settings.isotherm * 10)
-				return &Theme::isotherm;
-
-			size_t paletteIndex;
-
-			if (hMaxMinDelta == 0) {
-				paletteIndex = 0;
-			}
-			else {
-				paletteIndex = static_cast<uint16_t>((t - histogramMinTemp) * palette.size() / hMaxMinDelta);
-
-				if (paletteIndex >= palette.size())
-					paletteIndex = palette.size() - 1;
-			}
-
-			return &palette[paletteIndex];
-		};
+		const auto palette = getPaletteSpan(th.settings.palette);
+		const int16_t isotherm = th.settings.isotherm * 10;
 
 		// Rendering frame
 		{
@@ -226,7 +252,7 @@ namespace pizda {
 
 				// Interpolation itself
 				for (uint8_t frameY = 0; frameY < MLX90640::frameHeight; ++frameY) {
-					const int32_t screenX11 = x2 - frameY * _framePixelSize + 1;
+					const int32_t screenX11 = x2 - frameY * _framePixelSize;
 
 				    for (uint8_t subPixelY = 0; subPixelY < _framePixelSize; ++subPixelY) {
 				    	// Taking weights for current row
@@ -234,7 +260,7 @@ namespace pizda {
 				        const auto weightYP = weightsP[subPixelY];
 
 				        for (uint8_t frameX = 0; frameX < MLX90640::frameWidth; ++frameX) {
-				        	const int32_t screenY11 = y2 - frameX * _framePixelSize + 1;
+				        	const int32_t screenY11 = y2 - frameX * _framePixelSize;
 
 				        	// Taking 4 adjacent points
 				            const int32_t t11 = interpolationFrame[frameY][frameX];
@@ -258,7 +284,14 @@ namespace pizda {
 
 				            	renderer->setPixel(
 				            		Point(screenX11 - subPixelY, screenY11 - subPixelX),
-				            		getTemperatureColor(interpolatedTemperature)
+				            		getPaletteColor(
+				            			palette,
+				            			minHistogramTemp,
+				            			maxHistogramTemp,
+				            			histogramMaxMinDelta,
+				            			isotherm,
+				            			interpolatedTemperature
+				            		)
 				            	);
 				            }
 				        }
@@ -277,7 +310,14 @@ namespace pizda {
 
 						renderer->fillRectangle(
 							pBounds,
-							getTemperatureColor(frame[frameY * MLX90640::frameWidth + frameX])
+							getPaletteColor(
+								palette,
+								minHistogramTemp,
+								maxHistogramTemp,
+								histogramMaxMinDelta,
+								isotherm,
+								frame[frameY * MLX90640::frameWidth + frameX]
+							)
 						);
 					}
 				}
@@ -316,14 +356,21 @@ namespace pizda {
 					&Theme::bg1
 				);
 
-				float histogramTemp = histogramMinTemp;
-				const float histogramTempStep = static_cast<float>(hMaxMinDelta) / static_cast<float>(histogramActiveWidth);
+				float histogramTemp = minHistogramTemp;
+				const float histogramTempStep = static_cast<float>(histogramMaxMinDelta) / static_cast<float>(histogramActiveWidth);
 
 				for (uint16_t i = 0; i < histogramActiveWidth; i++) {
 					renderer->strokeVerticalLine(
 						Point(histogramX + 1 + i, histogramY + 1),
 						histogramActiveHeight,
-						getTemperatureColor(histogramTemp)
+						getPaletteColor(
+							palette,
+							minHistogramTemp,
+							maxHistogramTemp,
+							histogramMaxMinDelta,
+							isotherm,
+							histogramTemp
+						)
 					);
 
 					histogramTemp += histogramTempStep;
@@ -333,7 +380,7 @@ namespace pizda {
 				const auto textY = histogramY - histogramTextMargin - _font->getLineHeight(_fontScale);
 
 				// Left
-				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(histogramMinTemp) / 10.f));
+				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(minHistogramTemp) / 10.f));
 
 				renderShadowedText(
 					renderer,
@@ -345,7 +392,7 @@ namespace pizda {
 				);
 
 				// Right
-				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(histogramMaxTemp) / 10.f));
+				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(maxHistogramTemp) / 10.f));
 
 				renderShadowedText(
 					renderer,
@@ -441,7 +488,7 @@ namespace pizda {
 				const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
 				const int32_t measurementBoundsY2 = measurementBoundsY + measurementBoundsHeight - 1;
 
-				if (th.menu && th.menu->getRoute() == MenuRoute::thermalMeasurementBounds) {
+				if (th.menu && th.menu->getRoute() == MenuRoute::measurementBounds) {
 					renderer->strokeRectangle(
 						Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
 						&Theme::fg6
@@ -468,7 +515,7 @@ namespace pizda {
 			}
 
 			// Spots
-			const auto renderSpot = [renderer, &text, this](const Spot& spot, const Color* textColor) {
+			const auto renderSpot = [renderer, &text, this, x2](const Spot& spot, const Color* textColor) {
 				constexpr static uint8_t crossThickness = 2;
 				constexpr static uint8_t crossLength = crossThickness * 4;
 
@@ -504,7 +551,7 @@ namespace pizda {
 				constexpr static uint8_t labelCornerRadius = 0;
 
 				const auto frameTemperatureC =
-					static_cast<float>(frame[spot.framePosition.getY() * MLX90640::frameWidth + spot.framePosition.getX()])
+					static_cast<float>(frame[spot.frameIndex])
 					/ 10.f;
 
 				std::snprintf(
@@ -518,7 +565,11 @@ namespace pizda {
 				const auto labelWidth = static_cast<uint16_t>(labelTextSize.getWidth() + labelTextMarginHorizontal * 2);
 
 				const auto labelBounds = Rectangle(
-					spot.screenPosition.getX() - labelWidth / 2,
+					std::clamp<int32_t>(
+						spot.screenPosition.getX() - labelWidth / 2,
+						0,
+						x2 - labelWidth + 1
+					),
 					spot.screenPosition.getY() + crossLength + labelMargin,
 					labelWidth,
 					_font->getLineHeight(_fontScale) + labelTextMarginVertical * 2
@@ -609,21 +660,6 @@ namespace pizda {
 		}
 	}
 
-	int32_t ThermalView::frameXToScreen(const uint8_t frameX) {
-		return Config::Display::resolution.getWidth() - _framePixelSize / 2 - frameX * _framePixelSize;
-	}
-
-	int32_t ThermalView::frameYToScreen(const uint8_t frameY) {
-		return Config::Display::resolution.getHeight() - _framePixelSize / 2 - frameY * _framePixelSize;
-	}
-
-	Point ThermalView::framePointToScreen(const Point& framePosition) {
-		return {
-			frameXToScreen(framePosition.getY()),
-			frameYToScreen(framePosition.getX())
-		};
-	}
-
 	float ThermalView::celsiusToFahrenheit(const float celsius) noexcept {
 		return (celsius * static_cast<float>(9) / static_cast<float>(5)) + static_cast<float>(32);
 	}
@@ -667,23 +703,6 @@ namespace pizda {
 		renderShadowedText(renderer, position, _fontScale, &Theme::fg1, &Theme::bg1, text);
 	}
 
-	void ThermalView::interpolate() {
-		if (enableSpotsInterpolation) {
-			const auto delaTimeUs = esp_timer_get_time() - _interpolationTimeUs;
-
-			const auto factor = EMAFilter::getDeltaTimeUsFactor(0.9f, delaTimeUs);
-			_minSpot.interpolateScreenPosition(factor);
-			_maxSpot.interpolateScreenPosition(factor);
-
-			_interpolationTimeUs = esp_timer_get_time();
-		}
-		else {
-			_minSpot.updateScreenPositionDirectly();
-			_maxSpot.updateScreenPositionDirectly();
-		}
-
-	}
-
 	MLXThermalView::MLXThermalView() {
 		frame = _frameCopy;
 	}
@@ -698,69 +717,35 @@ namespace pizda {
 
 		auto& th = Thermaller::getInstance();
 
-		const auto setManualSpot = [this](const Point& point) {
-			_manualSpot.framePosition = {
-				std::clamp<int32_t>(point.getX(), 0, MLX90640::frameWidth - 1),
-				std::clamp<int32_t>(point.getY(), 0, MLX90640::frameHeight - 1)
-			};
-
-			_manualSpot.updateScreenPositionDirectly();
-		};
-
 		if (joystickEvent->type == JoystickEventType::release) {
 			_shutterTimeUs = esp_timer_get_time();
 			th.audioPlayer.play(&Sounds::shutter);
-
-			const auto ptr = reinterpret_cast<const uint8_t*>(_frameCopy.data());
-			GalleryFilesystem::write({ ptr, _frameCopy.size() * sizeof(int16_t) });
-
 			event->setHandled(true);
+
+			// Saving frame
+			const auto ptr = reinterpret_cast<const uint8_t*>(frame.data());
+			GalleryFilesystem::write({ ptr, frame.size() * sizeof(int16_t) });
 		}
 		else if (joystickEvent->type == JoystickEventType::hold) {
-			th.setMenuRoute(MenuRoute::thermal);
+			th.setMenuRoute(MenuRoute::capture);
 
 			th.audioPlayer.play(&Sounds::feedback);
 			event->setHandled(true);
 		}
-		else {
-			if (th.settings.spots.manual) {
-				if (joystickEvent->type == JoystickEventType::up) {
-					setManualSpot({
-						_manualSpot.framePosition.getX() + 1,
-						_manualSpot.framePosition.getY()
-					});
-				}
-				else if (joystickEvent->type == JoystickEventType::down) {
-					setManualSpot({
-						_manualSpot.framePosition.getX() - 1,
-						_manualSpot.framePosition.getY()
-					});
-				}
-				else if (joystickEvent->type == JoystickEventType::left) {
-					setManualSpot({
-						_manualSpot.framePosition.getX(),
-						_manualSpot.framePosition.getY() + 1
-					});
-				}
-				else if (joystickEvent->type == JoystickEventType::right) {
-					setManualSpot({
-						_manualSpot.framePosition.getX(),
-						_manualSpot.framePosition.getY() - 1
-					});
-				}
-
-				th.audioPlayer.play(&Sounds::feedback);
-				event->setHandled(true);
-			}
-		}
 	}
 
 	void MLXThermalView::onRender(Renderer* renderer, const Rectangle& bounds) {
+		auto& th = Thermaller::getInstance();
+
+		// Copying frame to prevent cross-core incest
+		xSemaphoreTake(th.MLX.frameMutex, portMAX_DELAY);
+		std::ranges::copy(th.MLX.frame, _frameCopy.begin());
+		xSemaphoreGive(th.MLX.frameMutex);
+
 		ThermalView::onRender(renderer, bounds);
 	}
 
 	GalleryThermalView::GalleryThermalView() {
-		copyFrameFromMLX = false;
 		enableSpotsInterpolation = false;
 	}
 

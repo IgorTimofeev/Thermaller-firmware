@@ -1,4 +1,4 @@
-#include "UI/Menu/Thermal/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/Measurement/ReflectedTemperatureSensorMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -26,7 +26,7 @@ namespace pizda {
 		const auto& th = Thermaller::getInstance();
 
 		std::array<char, 7> text;
-		std::snprintf(text.data(), text.size(), "%d", static_cast<int16_t>(th.MLX.ambientTemperature));
+		std::snprintf(text.data(), text.size(), "%d", static_cast<int16_t>(th.MLX.ambientTemp));
 
 		renderRightText(renderer, bounds, rightCircleRadius + paddingRight, text.data());
 	}

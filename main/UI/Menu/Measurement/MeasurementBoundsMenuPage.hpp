@@ -29,7 +29,7 @@ namespace pizda {
 
 			MeasurementBoundsHorizontalMenuItem horizontalItem {};
 			MeasurementBoundsVerticalMenuItem verticalItem {};
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::thermalMeasurement };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::measurement };
 
 		private:
 			static uint8_t _lastSelectedIndex;

@@ -10,16 +10,17 @@
 #include "UI/Menu/MenuRoute.hpp"
 #include "UI/Menu/MenuItem.hpp"
 
-#include "UI/Menu/Thermal/ThermalMenuPage.hpp"
-#include "UI/Menu/Thermal/HistogramMenuPage.hpp"
-#include "UI/Menu/Thermal/SensorMenuPage.hpp"
-#include "UI/Menu/Thermal/ReflectedTemperatureSensorMenuPage.hpp"
-#include "UI/Menu/Thermal/PaletteMenuPage.hpp"
-#include "UI/Menu/Thermal/SpotsMenuPage.hpp"
-#include "UI/Menu/Thermal/EnvironmentalMenuPage.hpp"
-#include "UI/Menu/Thermal/MeasurementMenuPage.hpp"
-#include "UI/Menu/Thermal/MeasurementBoundsMenuPage.hpp"
-#include "UI/Menu/Gallery/GalleryMenuPage.hpp"
+#include "UI/Menu/Generic/PaletteMenuPage.hpp"
+
+#include "UI/Menu/Measurement/CaptureModeMenuPage.hpp"
+#include "UI/Menu/Measurement/HistogramMenuPage.hpp"
+#include "UI/Menu/Measurement/SettingsMenuPage.hpp"
+#include "UI/Menu/Measurement/ReflectedTemperatureSensorMenuPage.hpp"
+#include "UI/Menu/Measurement/SpotsMenuPage.hpp"
+#include "UI/Menu/Measurement/MeasurementMenuPage.hpp"
+#include "UI/Menu/Measurement/MeasurementBoundsMenuPage.hpp"
+
+#include "UI/Menu/Gallery/GalleryModeMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
@@ -48,44 +49,40 @@ namespace pizda {
 		_route = route;
 
 		switch (_route) {
-			case MenuRoute::thermal: {
-				setPage(new ThermalMenuPage());
+			case MenuRoute::capture: {
+				setPage(new CaptureModeMenuPage());
 				break;
 			}
-			case MenuRoute::thermalSensor: {
-				setPage(new SensorMenuPage());
+			case MenuRoute::settings: {
+				setPage(new SettingsMenuPage());
 				break;
 			}
-			case MenuRoute::thermalHistogram: {
+			case MenuRoute::histogram: {
 				setPage(new HistogramMenuPage());
 				break;
 			}
-			case MenuRoute::thermalReflectedTemperature: {
+			case MenuRoute::reflectedTemperature: {
 				setPage(new ReflectedTemperatureSensorMenuPage());
 				break;
 			}
-			case MenuRoute::thermalPalette: {
+			case MenuRoute::palette: {
 				setPage(new PaletteMenuPage());
 				break;
 			}
-			case MenuRoute::thermalSpots: {
+			case MenuRoute::spots: {
 				setPage(new SpotsMenuPage());
 				break;
 			}
-			case MenuRoute::thermalEnvironmental: {
-				setPage(new EnvironmentalMenuPage());
-				break;
-			}
-			case MenuRoute::thermalMeasurement: {
+			case MenuRoute::measurement: {
 				setPage(new MeasurementMenuPage());
 				break;
 			}
-			case MenuRoute::thermalMeasurementBounds: {
+			case MenuRoute::measurementBounds: {
 				setPage(new MeasurementBoundsMenuPage());
 				break;
 			}
 			case MenuRoute::gallery: {
-				setPage(new GalleryMenuPage());
+				setPage(new GalleryModeMenuPage());
 				break;
 			}
 			default: break;

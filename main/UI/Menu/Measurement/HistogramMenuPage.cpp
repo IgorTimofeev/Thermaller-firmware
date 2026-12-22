@@ -1,4 +1,4 @@
-#include "UI/Menu/Thermal/HistogramMenuPage.hpp"
+#include "UI/Menu/Measurement/HistogramMenuPage.hpp"
 #include "Thermaller.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
 

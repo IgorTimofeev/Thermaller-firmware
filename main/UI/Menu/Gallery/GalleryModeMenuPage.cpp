@@ -1,25 +1,26 @@
-#include "UI/Menu/Gallery/GalleryMenuPage.hpp"
+#include "UI/Menu/Gallery/GalleryModeMenuPage.hpp"
 
 #include "Thermaller.hpp"
 
 namespace pizda {
-	GalleryMenuPage::GalleryMenuPage() : MenuPage("Gallery") {
+	GalleryModeMenuPage::GalleryModeMenuPage() : MenuPage("Gallery") {
 		// Delete
-		deleteItem.setIcon(&Images::menuIconEmissivity);
+		deleteItem.setIcon(&Images::menuIconDelete);
 		deleteItem.setText("Delete");
-		deleteItem.setTextColor(&Theme::batteryBad1);
 
 		deleteItem.setCallback([] {
 			Application::getCurrent()->invokeLater([] {
 				const auto& th = Thermaller::getInstance();
 				const auto galleryView = dynamic_cast<GalleryView*>(th.page);
+
 				galleryView->deleteSelectedGalleryItem();
 			});
 		});
 
 		addItems({
 			&deleteItem,
-			&thermalItem,
+			&paletteItem,
+			&captureModeItem,
 			&closeItem
 		});
 

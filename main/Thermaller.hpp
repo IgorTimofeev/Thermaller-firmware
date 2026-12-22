@@ -84,7 +84,7 @@ namespace pizda {
 
 			Thermaller() = default;
 
-			Route _route = Route::thermal;
+			Route _route = Route::capture;
 			SizeAnimation _menuAnimation {};
 
 			int64_t _batteryTickTime = 0;

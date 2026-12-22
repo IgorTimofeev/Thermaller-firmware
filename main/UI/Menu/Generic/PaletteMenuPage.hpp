@@ -32,8 +32,8 @@ namespace pizda {
 
 			PaletteTypeMenuItem paletteItem {};
 			IsothermMenuItem isothermItem {};
-			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::thermalHistogram };
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::thermal };
+			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::capture };
 
 		private:
 			static uint8_t _lastSelectedIndex;

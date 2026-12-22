@@ -32,7 +32,7 @@ namespace pizda {
 
 			AutoReflectedTemperatureSensorMenuItem autoItem {};
 			ValueReflectedTemperatureSensorMenuItem valueItem {};
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::thermalEnvironmental };
+			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::measurement };
 
 		private:
 			static uint8_t _lastSelectedIndex;
