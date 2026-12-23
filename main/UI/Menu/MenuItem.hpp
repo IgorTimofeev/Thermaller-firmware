@@ -2,6 +2,7 @@
 
 #include <span>
 #include <functional>
+#include <optional>
 
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
@@ -61,9 +62,18 @@ namespace pizda {
 			const MenuRoute _route;
 	};
 
-	class CloseMenuItem : public MenuRouteMenuItem {
+	class BackMenuItem : public MenuItem {
+		public:
+			BackMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+	};
+
+	class CloseMenuItem : public MenuItem {
 		public:
 			CloseMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
 	class CallbackMenuItem : public MenuItem {

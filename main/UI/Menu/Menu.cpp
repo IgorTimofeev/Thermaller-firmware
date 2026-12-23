@@ -2,6 +2,7 @@
 
 #include <span>
 #include <functional>
+#include <optional>
 
 #include <YOBA/Core.hpp>
 #include <YOBA/UI.hpp>
@@ -34,6 +35,7 @@ namespace pizda {
 		*this += &_backgroundRectangle;
 
 		// Item layout
+
 	}
 
 	Menu::~Menu() {
@@ -41,14 +43,13 @@ namespace pizda {
 			delete _menuPage;
 	}
 
-	MenuRoute Menu::getRoute() const {
-		return _route;
-	}
+	void Menu::fromRoute() {
+		auto& th = Thermaller::getInstance();
 
-	void Menu::setRoute(const MenuRoute route) {
-		_route = route;
+		if (th.menuRouter.isEmpty())
+			return;
 
-		switch (_route) {
+		switch (*th.menuRouter.getRoute()) {
 			case MenuRoute::capture: {
 				setPage(new CaptureModeMenuPage());
 				break;

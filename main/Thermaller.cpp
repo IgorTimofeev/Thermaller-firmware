@@ -13,12 +13,13 @@
 #include <nvs_flash.h>
 
 #include "Config.hpp"
-#include "UI/Theme.hpp"
 #include "Resources/Images.hpp"
 #include "Resources/Sounds.hpp"
 
 #include "Settings/Filesystem.hpp"
 #include "Settings/GalleryFilesystem.hpp"
+
+#include "UI/Theme.hpp"
 
 namespace pizda {
 	using namespace YOBA;
@@ -196,8 +197,8 @@ namespace pizda {
 		routeLayout += page;
 	}
 
-	void Thermaller::setMenuRoute(const MenuRoute route) {
-		if (route == MenuRoute::none) {
+	void Thermaller::fromMenuRoute() {
+		if (menuRouter.isEmpty()) {
 			if (menu) {
 				// Animation
 				_menuAnimation.setTarget(menu);
@@ -227,7 +228,7 @@ namespace pizda {
 				application += menu;
 			}
 
-			menu->setRoute(route);
+			menu->fromRoute();
 
 			// Animation
 			_menuAnimation.setTarget(menu);

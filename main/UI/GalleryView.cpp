@@ -117,7 +117,9 @@ namespace pizda {
 		auto& th = Thermaller::getInstance();
 
 		if (je->type == JoystickEventType::hold) {
-			th.setMenuRoute(MenuRoute::gallery);
+			th.menuRouter.clear();
+			th.menuRouter.push(MenuRoute::gallery);
+			th.fromMenuRoute();
 
 			th.audioPlayer.play(&Sounds::feedback);
 		}
@@ -140,20 +142,28 @@ namespace pizda {
 		else {
 			const int32_t selectionX = fileSelectedIndex % itemsPerRow;
 			const int32_t selectionY = fileSelectedIndex / itemsPerRow;
-			const int32_t selectionPageIndex = fileSelectedIndex / itemsPerPage;
 
-			const auto pizda = [this, &th, selectionPageIndex](const int32_t x, const int32_t y) {
+			const auto pizda = [this, &th](const int32_t x, const int32_t y) {
 				if (x < 0 || x >= itemsPerRow)
 					return;
 
-				const int32_t newFileSelectedIndex = y * itemsPerRow + x;
+				const int32_t selectionPageIndex = fileSelectedIndex / itemsPerPage;
 
-				if (newFileSelectedIndex < 0 || newFileSelectedIndex >= fileNames.size())
-					return;
+				// File index
+				int32_t newFileSelectedIndex = y * itemsPerRow + x;
 
-				fileSelectedIndex = newFileSelectedIndex;
+				if (newFileSelectedIndex < 0) {
+					newFileSelectedIndex = 0;
+				}
+				else if (newFileSelectedIndex >= fileNames.size()) {
+					newFileSelectedIndex = fileNames.size() - 1;
+				}
 
-				const int32_t newPageIndex = newFileSelectedIndex / itemsPerPage;
+				if (newFileSelectedIndex != fileSelectedIndex)
+					fileSelectedIndex = newFileSelectedIndex;
+
+				// Page index
+				const int32_t newPageIndex = fileSelectedIndex / itemsPerPage;
 
 				if (newPageIndex != selectionPageIndex) {
 					fileFromIndex = newPageIndex * itemsPerPage;
@@ -204,15 +214,11 @@ namespace pizda {
 		// Creating ItemViews
 		for (size_t i = 0; i < std::min<size_t>(fileNames.size(), itemsPerPage); ++i) {
 			const auto itemView = new GalleryItemView(this);
-			_itemsLayout += itemView;
+			addItem(itemView);
 		}
 
 		updateItemViews();
 		updateSelectorIndexFromFileIndex();
-	}
-
-	void GalleryView::updateSelectorIndexFromFileIndex() {
-		setSelectedIndex(fileSelectedIndex - fileFromIndex);
 	}
 
 	void GalleryView::updateItemViews() {
@@ -231,6 +237,10 @@ namespace pizda {
 				itemView->setVisible(false);
 			}
 		}
+	}
+
+	void GalleryView::updateSelectorIndexFromFileIndex() {
+		setSelectedIndex(fileSelectedIndex - fileFromIndex);
 	}
 
 	void GalleryView::deleteSelectedGalleryItem() {

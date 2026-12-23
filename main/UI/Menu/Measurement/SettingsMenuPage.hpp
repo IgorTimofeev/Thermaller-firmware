@@ -43,7 +43,7 @@ namespace pizda {
 			SensorSampleRateMenuItem sensorSampleRateItem {};
 			SensorModeMenuItem sensorModeItem {};
 			InterpolationMenuItem frameInterpolationItem {};
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::capture };
+			BackMenuItem backItem {};
 
 		private:
 			static uint8_t _lastSelectedIndex;

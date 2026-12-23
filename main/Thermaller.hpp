@@ -3,6 +3,7 @@
 #include <esp_log.h>
 #include <esp_adc/adc_oneshot.h>
 #include <array>
+#include <optional>
 
 #include <YOBA/Core.hpp>
 #include <YOBA/Rendering.hpp>
@@ -19,6 +20,7 @@
 #include "UI/GalleryView.hpp"
 #include "UI/Menu/Menu.hpp"
 #include "UI/Route.hpp"
+#include "UI/Router.hpp"
 #include "Hardware/MLX90640/MLX90640.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
 #include "Settings/Settings.hpp"
@@ -62,6 +64,7 @@ namespace pizda {
 			Layout routeLayout {};
 			Element* page = nullptr;
 			Menu* menu = nullptr;
+			Router<MenuRoute, 8> menuRouter {};
 
 			constexpr static uint32_t FPSIntervalUs = 500'000;
 			int64_t FPSTimeUs = 0;
@@ -70,7 +73,7 @@ namespace pizda {
 			uint8_t FPS = 0;
 
 			void setRoute(const Route route);
-			void setMenuRoute(const MenuRoute route);
+			void fromMenuRoute();
 
 			// -------------------------------- Other shit --------------------------------
 

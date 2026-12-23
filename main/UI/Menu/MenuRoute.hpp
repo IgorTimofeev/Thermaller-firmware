@@ -1,11 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <array>
 
 namespace pizda {
 	enum class MenuRoute : uint8_t {
-		none,
-
 		capture,
 
 		settings,

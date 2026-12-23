@@ -35,7 +35,7 @@ namespace pizda {
 			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
 			MenuRouteMenuItem spotsItem { &Images::menuIconSpots, "Spots", MenuRoute::spots };
 			TemperatureUnitMenuItem temperatureUnitItem {};
-			MenuRouteMenuItem backItem { &Images::menuIconBack, "Back", MenuRoute::capture };
+			BackMenuItem backItem {};
 
 		private:
 			static uint8_t _lastSelectedIndex;

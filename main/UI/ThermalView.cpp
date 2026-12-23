@@ -492,7 +492,7 @@ namespace pizda {
 				const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
 				const int32_t measurementBoundsY2 = measurementBoundsY + measurementBoundsHeight - 1;
 
-				if (th.menu && th.menu->getRoute() == MenuRoute::measurementBounds) {
+				if (th.menu && th.menuRouter.getRoute() == MenuRoute::measurementBounds) {
 					renderer->strokeRectangle(
 						Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
 						&Theme::fg6
@@ -696,7 +696,9 @@ namespace pizda {
 			GalleryFilesystem::write({ ptr, frame.size() * sizeof(int16_t) });
 		}
 		else if (joystickEvent->type == JoystickEventType::hold) {
-			th.setMenuRoute(MenuRoute::capture);
+			th.menuRouter.clear();
+			th.menuRouter.push(MenuRoute::capture);
+			th.fromMenuRoute();
 
 			th.audioPlayer.play(&Sounds::feedback);
 			event->setHandled(true);

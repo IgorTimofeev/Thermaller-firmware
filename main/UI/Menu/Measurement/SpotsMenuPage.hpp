@@ -38,7 +38,7 @@ namespace pizda {
 			SpotMaxMenuItem maxItem {};
 			SpotManualMenuItem manualItem {};
 			MenuRouteMenuItem boundsItem { &Images::menuIconMeasurementRange, "Bounds", MenuRoute::measurementBounds };
-			MenuRouteMenuItem backItem { &Images::menuIconBack,"Back", MenuRoute::measurement };
+			BackMenuItem backItem {};
 
 		private:
 			static uint8_t _lastSelectedIndex;
