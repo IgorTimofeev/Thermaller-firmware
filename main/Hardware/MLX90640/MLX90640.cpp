@@ -1,6 +1,7 @@
 #include "Hardware/MLX90640/MLX90640.hpp"
 
 #include <array>
+#include <span>
 
 #include <esp_log.h>
 #include "Thermaller.hpp"
@@ -9,6 +10,7 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include <NVSStream.hpp>
 #include "Hardware/MLX90640/MLX90640API.hpp"
 #include "Hardware/MLX90640/MLX90640I2CDriver.hpp"
 
@@ -16,39 +18,61 @@ namespace pizda {
 	void MLX90640::setup(i2c_master_bus_handle_t* I2CMasterBusHandle) {
 		frameMutex = xSemaphoreCreateMutex();
 
-		MLX90640_I2CInit(I2CMasterBusHandle, _slaveAddress, Config::MLX::I2CFrequencyHz);
-		// vTaskDelay(pdMS_TO_TICKS(1000));
+		// Initializing bus
+		MLX90640_I2CInit(I2CMasterBusHandle, _I2CAddress, Config::MLX::I2CFrequencyHz);
 
-		// MLX90640_I2CGeneralReset();
-		// vTaskDelay(pdMS_TO_TICKS(1000));
-
-		// // Should be 0x1901 at 0x240c
-		// // See https://www.sekorm.com/news/93963947.html
-		// uint16_t tmp = 0;
-		// MLX90640_I2CRead(_slaveAddress, 0x240c, 1, &tmp);
-		// ESP_LOGI(_logTag, "buffer: %d", tmp);
+		// Remarks: MLX modules are quite sensitive to power loss, which can cause random garbage to be written
+		// to registers via I2C. To be honest, this is common shit for peripheral devices - when the power is
+		// restored, all registers are usually being reset to their default states.
 		//
-		// // Restoring original value
-		// vTaskDelay(pdMS_TO_TICKS(1000));
-		// MLX90640_I2CWrite(_slaveAddress, 0x240c, 0x1901);
-		// vTaskDelay(pdMS_TO_TICKS(1000));
+		// But for SOME FUCKING REASON, the MLX factory calibration coefficients are stored in registers that
+		// are NOT READ-ONLY (???). This means you can easily overwrite them and lose this invaluable data forever.
+		// I personally ruined up my first MLX module this way and was absolutely pissed off by what happened.
+		// 
+		// So here we'll dump EEPROM data once and store it in the ESP32's EEPROM. For the paranoids, I would also
+		// recommend copying this data somewhere safe and keeping it with your stash of cash.
+		{
+			std::array<uint16_t, _EEPROMDataSize> EEPROMData;
+			std::span EEPROMDataSpan(reinterpret_cast<uint8_t*>(EEPROMData.data()), EEPROMData.size() * sizeof(uint16_t));
 
-		// printEEPROMData();
+			// Checking if data has been dumped & written into NVS
+			NVSStream stream {};
+			stream.openForReading(_NVSNamespace);
 
-		if constexpr (Config::MLX::useDumpedEEPROMData) {
-			MLX90640_ExtractParameters(const_cast<uint16_t*>(Config::MLX::dumpedEEPROMData), &_params);
+			if (stream.hasKey(_NVSEEPROMDataKey)) {
+				ESP_LOGI(_logTag, "Reading existing EEPROM data from NVS");
+				stream.readBlob(_NVSEEPROMDataKey, EEPROMDataSpan);
+			}
+			else {
+				// Reopening stream for writing
+				stream.close();
+				stream.openForWriting(_NVSNamespace);
+
+				// Dumping data
+				ESP_LOGI(_logTag, "Dumping EEPROM data");
+				MLX90640_DumpEE(_I2CAddress, EEPROMData.data());
+
+				// Writing data
+				ESP_LOGI(_logTag, "Writing EEPROM data into NVS");
+				stream.writeBlob(_NVSEEPROMDataKey, EEPROMDataSpan);
+
+				stream.commit();
+			}
+
+			stream.close();
+
+			// Extracting parameters
+			MLX90640_ExtractParameters(EEPROMData.data(), &_params);
 		}
-		else {
-			uint16_t _ee[832] {};
-			MLX90640_DumpEE(_slaveAddress, _ee);
-			MLX90640_ExtractParameters(_ee, &_params);
-		}
 
-		MLX90640_SetResolution(_slaveAddress, MLX90640_RESOLUTION_16_BIT);
+		// 16 bits are good enough
+		MLX90640_SetResolution(_I2CAddress, MLX90640_RESOLUTION_16_BIT);
 
+		// Updating stuff from settings
 		setRefreshRateFromSettings();
 		setModeFromSettings();
 
+		// Using 2nd core for frame fetching & computing shit
 		xTaskCreatePinnedToCore(
 			[](void* arg) {
 				while (true)
@@ -95,7 +119,7 @@ namespace pizda {
 				break;
 		}
 
-		MLX90640_SetRefreshRate(_slaveAddress, refreshRateValue);
+		MLX90640_SetRefreshRate(_I2CAddress, refreshRateValue);
 	}
 
 	void MLX90640::setModeFromSettings() {
@@ -103,11 +127,11 @@ namespace pizda {
 
 		switch (th.settings.sensorMode) {
 			case SettingsSensorMode::chess:
-				MLX90640_SetChessMode(_slaveAddress);
+				MLX90640_SetChessMode(_I2CAddress);
 				break;
 
 			default:
-				MLX90640_SetInterleavedMode(_slaveAddress);
+				MLX90640_SetInterleavedMode(_I2CAddress);
 				break;
 		}
 	}
@@ -116,12 +140,12 @@ namespace pizda {
 		const auto& th = Thermaller::getInstance();
 
 		// Fetching raw frame data
-		MLX90640_GetFrameData(_slaveAddress, _frameData);
+		MLX90640_GetFrameData(_I2CAddress, _frameData);
 
 		// Computing reflected temperature. Ideally, it should be determined manually by known surroundings
 		// temperature like walls, floor, etc. But for approximate estimation we could use
 		// internal sensor temperature (which will be higher, ofc) and subtract ~5-12 degrees from it
-		ambientTemp = MLX90640_GetTa(_frameData, &_params) - _TA_SHIFT;
+		ambientTemp = MLX90640_GetTa(_frameData, &_params) - _ambientTempShift;
 
 		const auto reflectedTemperature =
 			th.settings.reflectedTemperatureAuto
@@ -158,7 +182,7 @@ namespace pizda {
 				// NaN values is a common problem with MLX modules - it usually means that current pixel is broken
 				// We will mark such pixels as shitty ones and replace with average values later
 				if (std::isnan(rawTemp)) {
-					frame[frameIndex] = _frameShittyTemp;
+					frame[frameIndex] = _shittyTemp;
 				}
 				else {
 					// Converting source float temperature into integer value with factor of 10
@@ -179,7 +203,7 @@ namespace pizda {
 
 		// Replacing all shitty pixels with computed average value
 		for (auto& i : frame)
-			if (i == _frameShittyTemp)
+			if (i == _shittyTemp)
 				i = avgFrameTemp;
 
 		xSemaphoreGive(frameMutex);
@@ -198,7 +222,7 @@ namespace pizda {
 
 	void MLX90640::printEEPROMData() {
 		uint16_t _ee[832] {};
-		MLX90640_DumpEE(_slaveAddress, _ee);
+		MLX90640_DumpEE(_I2CAddress, _ee);
 
 		ESP_LOGI(_logTag, "EEPROM dump started");
 
