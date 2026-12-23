@@ -36,6 +36,16 @@ namespace pizda {
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
+	class TemperatureUnitMenuItem : public VariantMenuItem {
+		public:
+			TemperatureUnitMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+
+		protected:
+			const char* variantToString() override;
+	};
+
 	class SettingsMenuPage : public MenuPage {
 		public:
 			SettingsMenuPage();
@@ -43,6 +53,7 @@ namespace pizda {
 			SensorSampleRateMenuItem sensorSampleRateItem {};
 			SensorModeMenuItem sensorModeItem {};
 			InterpolationMenuItem frameInterpolationItem {};
+			TemperatureUnitMenuItem temperatureUnitItem {};
 			BackMenuItem backItem {};
 
 		private:

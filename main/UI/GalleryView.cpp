@@ -152,11 +152,8 @@ namespace pizda {
 				// File index
 				int32_t newFileSelectedIndex = y * itemsPerRow + x;
 
-				if (newFileSelectedIndex < 0) {
-					newFileSelectedIndex = 0;
-				}
-				else if (newFileSelectedIndex >= fileNames.size()) {
-					newFileSelectedIndex = fileNames.size() - 1;
+				if (newFileSelectedIndex < 0 || newFileSelectedIndex > fileNames.size() - 1) {
+					return;
 				}
 
 				if (newFileSelectedIndex != fileSelectedIndex)

@@ -16,15 +16,7 @@ namespace pizda {
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
-	class TemperatureUnitMenuItem : public VariantMenuItem {
-		public:
-			TemperatureUnitMenuItem();
 
-			void onJoystickEvent(JoystickEvent* event) override;
-
-		protected:
-			const char* variantToString() override;
-	};
 
 	class MeasurementMenuPage : public MenuPage {
 		public:
@@ -34,7 +26,6 @@ namespace pizda {
 			MenuRouteMenuItem reflectedTemperatureItem { &Images::menuIconReflectedTemperature, "Reflected temp", MenuRoute::reflectedTemperature };
 			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
 			MenuRouteMenuItem spotsItem { &Images::menuIconSpots, "Spots", MenuRoute::spots };
-			TemperatureUnitMenuItem temperatureUnitItem {};
 			BackMenuItem backItem {};
 
 		private:

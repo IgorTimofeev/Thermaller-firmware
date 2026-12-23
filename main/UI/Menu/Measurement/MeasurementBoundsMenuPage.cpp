@@ -8,7 +8,7 @@ namespace pizda {
 		setText("Horizontal");
 		setIcon(&Images::menuIconMeasurementRangeHorizontal);
 		setMin(5);
-		setMax(MLX90640::frameHeight);
+		setMax(MLX90640::frameWidth);
 		setSmallStep(1);
 		setBigStep(1);
 		setValue(Thermaller::getInstance().settings.measurementBounds.vertical);
@@ -29,7 +29,7 @@ namespace pizda {
 		setText("Vertical");
 		setIcon(&Images::menuIconMeasurementRangeVertical);
 		setMin(5);
-		setMax(MLX90640::frameWidth);
+		setMax(MLX90640::frameHeight);
 		setSmallStep(1);
 		setBigStep(1);
 		setValue(Thermaller::getInstance().settings.measurementBounds.horizontal);

@@ -40,7 +40,7 @@ namespace pizda {
 		setMin(MLX90640::minMeasurableTemp);
 		setMax(MLX90640::maxMeasurableTemp);
 		setSmallStep(1);
-		setBigStep(5);
+		setBigStep(10);
 		setValue(Thermaller::getInstance().settings.isotherm);
 	}
 
