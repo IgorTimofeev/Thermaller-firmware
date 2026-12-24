@@ -26,9 +26,9 @@ namespace pizda {
 			const char* variantToString() override;
 	};
 
-	class OscillogramRefreshRateMenuItem : public VariantMenuItem {
+	class OscillogramSampleRateMenuItem : public VariantMenuItem {
 		public:
-			OscillogramRefreshRateMenuItem();
+			OscillogramSampleRateMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 
@@ -42,7 +42,7 @@ namespace pizda {
 
 			OscillogramVisibleMenuItem visibleItem {};
 			OscillogramSourceMenuItem sourceItem {};
-			OscillogramRefreshRateMenuItem refreshRateItem {};
+			OscillogramSampleRateMenuItem refreshRateItem {};
 			BackMenuItem backItem {};
 
 		private:

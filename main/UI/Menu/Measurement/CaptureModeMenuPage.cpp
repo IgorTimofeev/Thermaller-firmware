@@ -12,6 +12,8 @@ namespace pizda {
 			&closeItem
 		});
 
-		setSelectedIndex(0);
+		setupWidthSelectedIndex(&_lastSelectedIndex);
 	}
+
+	uint8_t CaptureModeMenuPage::_lastSelectedIndex = 0;
 }

@@ -49,34 +49,37 @@ namespace pizda {
 		}
 	}
 
-	OscillogramRefreshRateMenuItem::OscillogramRefreshRateMenuItem() {
-		setText("Refresh rate");
+	OscillogramSampleRateMenuItem::OscillogramSampleRateMenuItem() {
+		setText("Sample rate");
 		setIcon(&Images::menuIconSampleRate);
-		setVariantCount(static_cast<uint8_t>(SettingsOscillogramRefreshRate::maxValue) + 1);
-		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.oscillogram.refreshRate));
+		setVariantCount(static_cast<uint8_t>(SettingsOscillogramSampleRate::maxValue) + 1);
+		setVariantIndex(static_cast<uint8_t>(Thermaller::getInstance().settings.oscillogram.sampleRate));
 	}
 
-	void OscillogramRefreshRateMenuItem::onJoystickEvent(JoystickEvent* event) {
+	void OscillogramSampleRateMenuItem::onJoystickEvent(JoystickEvent* event) {
 		VariantMenuItem::onJoystickEvent(event);
 
 		if (event->type != JoystickEventType::left && event->type != JoystickEventType::right)
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.oscillogram.refreshRate = static_cast<SettingsOscillogramRefreshRate>(getVariantIndex());
+		th.settings.oscillogram.sampleRate = static_cast<SettingsOscillogramSampleRate>(getVariantIndex());
 		th.settings.writeLater();
 
 		th.MLX.setRefreshRateFromSettings();
 	}
 
-	const char* OscillogramRefreshRateMenuItem::variantToString() {
-		switch (static_cast<SettingsOscillogramRefreshRate>(getVariantIndex())) {
-			case SettingsOscillogramRefreshRate::hz1: return "1 Hz";
-			case SettingsOscillogramRefreshRate::hz2: return "2 Hz";
-			case SettingsOscillogramRefreshRate::hz4: return "4 Hz";
-			case SettingsOscillogramRefreshRate::hz8: return "8 Hz";
-			case SettingsOscillogramRefreshRate::hz16: return "16 Hz";
-			default: return "32 Hz";
+	const char* OscillogramSampleRateMenuItem::variantToString() {
+		switch (static_cast<SettingsOscillogramSampleRate>(getVariantIndex())) {
+			case SettingsOscillogramSampleRate::hz0_25: return "1/4 Hz";
+			case SettingsOscillogramSampleRate::hz0_5: return "1/2 Hz";
+			case SettingsOscillogramSampleRate::hz1: return "1 Hz";
+			case SettingsOscillogramSampleRate::hz2: return "2 Hz";
+			case SettingsOscillogramSampleRate::hz4: return "4 Hz";
+			case SettingsOscillogramSampleRate::hz8: return "8 Hz";
+			case SettingsOscillogramSampleRate::hz16: return "16 Hz";
+			case SettingsOscillogramSampleRate::hz32: return "32 Hz";
+			default: return "64 Hz";
 		}
 	}
 

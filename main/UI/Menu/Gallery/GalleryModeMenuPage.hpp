@@ -18,5 +18,8 @@ namespace pizda {
 			MenuRouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
 			RouteMenuItem captureModeItem { &Images::menuIconCaptureMode, "Capture", Route::capture };
 			CloseMenuItem closeItem {};
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};
 }

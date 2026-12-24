@@ -55,15 +55,18 @@ namespace pizda {
 			int16_t rangeMax = 0;
 	};
 
-	enum class SettingsOscillogramRefreshRate : uint8_t {
+	enum class SettingsOscillogramSampleRate : uint8_t {
+		hz0_25,
+		hz0_5,
 		hz1,
 		hz2,
 		hz4,
 		hz8,
 		hz16,
 		hz32,
+		hz64,
 
-		maxValue = hz32
+		maxValue = hz64
 	};
 
 	enum class SettingsOscillogramSource : uint8_t {
@@ -78,7 +81,7 @@ namespace pizda {
 		public:
 			bool visible = true;
 			SettingsOscillogramSource source = SettingsOscillogramSource::manual;
-			SettingsOscillogramRefreshRate refreshRate = SettingsOscillogramRefreshRate::hz1;
+			SettingsOscillogramSampleRate sampleRate = SettingsOscillogramSampleRate::hz1;
 	};
 	
 	class SettingsUISpots {
@@ -90,8 +93,10 @@ namespace pizda {
 
 	class SettingsUIMeasurementBounds {
 		public:
-			uint8_t horizontal = 0;
-			uint8_t vertical = 0;
+			int8_t x = 0;
+			int8_t y = 0;
+			uint8_t width = 0;
+			uint8_t height = 0;
 	};
 	
 	class Settings : public NVSSettings {
@@ -139,7 +144,7 @@ namespace pizda {
 
 				oscillogram.visible = stream.readBool(_oscillogramVisible, false);
 				oscillogram.source = stream.readEnum<SettingsOscillogramSource>(_oscillogramSource, SettingsOscillogramSource::manual);
-				oscillogram.refreshRate = stream.readEnum<SettingsOscillogramRefreshRate>(_oscillogramRefreshRate, SettingsOscillogramRefreshRate::hz1);
+				oscillogram.sampleRate = stream.readEnum<SettingsOscillogramSampleRate>(_oscillogramSampleRate, SettingsOscillogramSampleRate::hz1);
 
 				interpolation = stream.readBool(_interpolation, false);
 
@@ -148,8 +153,10 @@ namespace pizda {
 				spots.max = stream.readBool(_spotsMax, true);
 				spots.manual = stream.readBool(_spotsManual, true);
 
-				measurementBounds.horizontal = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 6 / 10);
-				measurementBounds.vertical = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 5 / 10);
+				measurementBounds.x = stream.readUint8(_measurementBoundsX, 0);
+				measurementBounds.y = stream.readUint8(_measurementBoundsY, 0);
+				measurementBounds.width = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 6 / 10);
+				measurementBounds.height = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 5 / 10);
 
 				temperatureUnit = stream.readEnum<SettingsTemperatureUnit>(_temperatureUnit, SettingsTemperatureUnit::celsius);
 				palette = stream.readEnum<ThermalPalette>(_palette, ThermalPalette::hunting);
@@ -174,7 +181,7 @@ namespace pizda {
 
 				stream.writeBool(_oscillogramVisible, oscillogram.visible);
 				stream.writeEnum<SettingsOscillogramSource>(_oscillogramSource, oscillogram.source);
-				stream.writeEnum<SettingsOscillogramRefreshRate>(_oscillogramRefreshRate, oscillogram.refreshRate);
+				stream.writeEnum<SettingsOscillogramSampleRate>(_oscillogramSampleRate, oscillogram.sampleRate);
 
 				stream.writeBool(_interpolation, interpolation);
 
@@ -183,8 +190,10 @@ namespace pizda {
 				stream.writeBool(_spotsMax, spots.max);
 				stream.writeBool(_spotsManual, spots.manual);
 
-				stream.writeUint8(_measurementBoundsHorizontal, measurementBounds.horizontal);
-				stream.writeUint8(_measurementBoundsVertical, measurementBounds.vertical);
+				stream.writeUint8(_measurementBoundsX, measurementBounds.x);
+				stream.writeUint8(_measurementBoundsY, measurementBounds.y);
+				stream.writeUint8(_measurementBoundsHorizontal, measurementBounds.width);
+				stream.writeUint8(_measurementBoundsVertical, measurementBounds.height);
 
 				stream.writeEnum<SettingsTemperatureUnit>(_temperatureUnit, temperatureUnit);
 				stream.writeEnum<ThermalPalette>(_palette, palette);
@@ -207,8 +216,8 @@ namespace pizda {
 			constexpr static auto _histogramRangeMax = "hrx";
 
 			constexpr static auto _oscillogramVisible = "ovs";
-			constexpr static auto _oscillogramSource = "osr";
-			constexpr static auto _oscillogramRefreshRate = "orr";
+			constexpr static auto _oscillogramSource = "osc";
+			constexpr static auto _oscillogramSampleRate = "osr";
 
 			constexpr static auto _interpolation = "int";
 
@@ -216,8 +225,10 @@ namespace pizda {
 			constexpr static auto _spotsMax = "spx";
 			constexpr static auto _spotsManual = "spm";
 
-			constexpr static auto _measurementBoundsHorizontal = "mbh";
-			constexpr static auto _measurementBoundsVertical = "mbv";
+			constexpr static auto _measurementBoundsX = "mbx";
+			constexpr static auto _measurementBoundsY = "mby";
+			constexpr static auto _measurementBoundsHorizontal = "mbw";
+			constexpr static auto _measurementBoundsVertical = "mbh";
 
 			constexpr static auto _temperatureUnit = "tmu";
 			constexpr static auto _palette = "plt";

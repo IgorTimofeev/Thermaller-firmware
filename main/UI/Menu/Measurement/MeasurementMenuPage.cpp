@@ -28,9 +28,9 @@ namespace pizda {
 		addItems({
 			&emissivityItem,
 			&reflectedTemperatureItem,
-			&spotsItem,
 			&histogramItem,
 			&oscillogramItem,
+			&spotsItem,
 			&backItem
 		});
 

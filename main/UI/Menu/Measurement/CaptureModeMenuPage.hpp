@@ -19,5 +19,8 @@ namespace pizda {
 			MenuRouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
 			MenuRouteMenuItem settingsItem { &Images::menuIconSettings, "Settings", MenuRoute::settings };
 			CloseMenuItem closeItem {};
+
+		private:
+			static uint8_t _lastSelectedIndex;
 	};
 }

@@ -60,9 +60,11 @@ namespace pizda {
 	}
 
 	void ThermalView::resetManualSpot() {
+		const auto& th = Thermaller::getInstance();
+
 		_manualSpot.frameIndex = MLX90640::positionToIndex(
-			MLX90640::frameWidth / 2,
-			MLX90640::frameHeight / 2
+			MLX90640::frameWidth / 2 + th.settings.measurementBounds.x,
+			MLX90640::frameHeight / 2 + th.settings.measurementBounds.y
 		);
 
 		_manualSpot.updateScreenPositionDirectly();
@@ -132,7 +134,7 @@ namespace pizda {
 		const auto x2 = bounds.getX2();
 		const auto y2 = bounds.getY2();
 		const auto& center = bounds.getCenter();
-		std::array<char, 8> text;
+		std::array<char, 32> text;
 
 		minFrameTemp = std::numeric_limits<int16_t>::max();
 		maxFrameTemp = std::numeric_limits<int16_t>::min();
@@ -143,10 +145,29 @@ namespace pizda {
 		_maxSpot.frameIndex = 0;
 		_maxSpot.temp = std::numeric_limits<int16_t>::min();
 
-		const uint8_t measurementBoundsFrameX = MLX90640::frameWidth / 2 - th.settings.measurementBounds.horizontal / 2;
-		const uint8_t measurementBoundsFrameY = MLX90640::frameHeight / 2 - th.settings.measurementBounds.vertical / 2;
-		const uint8_t measurementBoundsFrameX2 = measurementBoundsFrameX + th.settings.measurementBounds.horizontal - 1;
-		const uint8_t measurementBoundsFrameY2 = measurementBoundsFrameY + th.settings.measurementBounds.vertical - 1;
+		const uint8_t measurementBoundsFrameX = std::clamp<int32_t>(
+			MLX90640::frameWidth / 2 - th.settings.measurementBounds.width / 2 + th.settings.measurementBounds.x,
+			0,
+			MLX90640::frameWidth
+		);
+
+		const uint8_t measurementBoundsFrameY = std::clamp<int32_t>(
+			MLX90640::frameHeight / 2 - th.settings.measurementBounds.height / 2 + th.settings.measurementBounds.y,
+			0,
+			MLX90640::frameHeight
+		);
+
+		const uint8_t measurementBoundsFrameX2 = std::clamp<int32_t>(
+			measurementBoundsFrameX + th.settings.measurementBounds.width - 1,
+			0,
+			MLX90640::frameWidth
+		);
+
+		const uint8_t measurementBoundsFrameY2 = std::clamp<int32_t>(
+			measurementBoundsFrameY + th.settings.measurementBounds.height - 1,
+			0,
+			MLX90640::frameHeight
+		);
 
 		// Processing frame - computing histogram range, determining spot temperatures
 		{
@@ -353,8 +374,11 @@ namespace pizda {
 			int32_t histogramTextY;
 
 			if (enableOscillogram && th.settings.oscillogram.visible) {
-				histogramY = bounds.getY() + histogramMargin;
-				histogramTextY = histogramY + histogramHeight + histogramTextMargin;
+				// histogramY = bounds.getY() + histogramMargin;
+				// histogramTextY = histogramY + histogramHeight + histogramTextMargin;
+
+				histogramY = y2 - histogramMargin - histogramHeight - oscillogramHeight;
+				histogramTextY = histogramY - histogramTextMargin - _labelFont->getLineHeight(_labelFontScale);
 			}
 			else {
 				histogramY = y2 - histogramMargin - histogramHeight;
@@ -468,15 +492,15 @@ namespace pizda {
 				// const uint16_t batteryCharge = static_cast<uint16_t>(batteryChargeP);
 
 				const auto batteryCharge = th.battery.getChargeUint16();
-				const auto batteryChargeWidth = Math::divideRounding<uint32_t>(batteryCharge * batteryMaxChargeWidth, 0xFFFF);
+				const auto batteryChargeWidth = Math::divideRounding<int32_t>(static_cast<int32_t>(batteryCharge) * static_cast<int32_t>(batteryMaxChargeWidth), 0xFFFF);
 
 				constexpr static std::array batteryChargeColorPairs {
 					std::pair<const Color*, const Color*> { &Theme::batteryBad1, &Theme::batteryBad2 },
 					std::pair<const Color*, const Color*> { &Theme::batteryNeutral1, &Theme::batteryNeutral2 },
-					std::pair<const Color*, const Color*> { &Theme::green, &Theme::batteryGood1 }
+					std::pair<const Color*, const Color*> { &Theme::batteryGood1, &Theme::batteryGood2 }
 				};
 
-				const auto& batteryChargeColorPair = batteryChargeColorPairs[Math::divideRounding<uint32_t>(batteryCharge * (batteryChargeColorPairs.size() - 1), 0xFFFF)];
+				const auto& batteryChargeColorPair = batteryChargeColorPairs[Math::divideRounding<int32_t>(static_cast<int32_t>(batteryCharge) * static_cast<int32_t>(batteryChargeColorPairs.size() - 1), 0xFFFF)];
 
 				renderer->fillRectangle(
 					Rectangle(
@@ -532,6 +556,20 @@ namespace pizda {
 				default: oscillogramTemp = _manualSpot.temp; break;
 			}
 
+			uint32_t oscillogramIntervalUs;
+
+			switch (th.settings.oscillogram.sampleRate) {
+				case SettingsOscillogramSampleRate::hz0_25: oscillogramIntervalUs = 1'000'000 * 4; break;
+				case SettingsOscillogramSampleRate::hz0_5: oscillogramIntervalUs = 1'000'000 * 2; break;
+				case SettingsOscillogramSampleRate::hz1: oscillogramIntervalUs = 1'000'000 / 1; break;
+				case SettingsOscillogramSampleRate::hz2: oscillogramIntervalUs = 1'000'000 / 2; break;
+				case SettingsOscillogramSampleRate::hz4: oscillogramIntervalUs = 1'000'000 / 4; break;
+				case SettingsOscillogramSampleRate::hz8: oscillogramIntervalUs = 1'000'000 / 8; break;
+				case SettingsOscillogramSampleRate::hz16: oscillogramIntervalUs = 1'000'000 / 16; break;
+				case SettingsOscillogramSampleRate::hz32: oscillogramIntervalUs = 1'000'000 / 32; break;
+				default: oscillogramIntervalUs = 1'000'000 / 64; break;
+			}
+
 			if (esp_timer_get_time() >= _oscillogramTimeUs) {
 				// TODO: replace this shit with ring buffer
 				if (_oscillogramIndex > 0)
@@ -543,17 +581,6 @@ namespace pizda {
 					_oscillogramIndex++;
 
 				// Delaying
-				uint32_t oscillogramIntervalUs;
-
-				switch (th.settings.oscillogram.refreshRate) {
-					case SettingsOscillogramRefreshRate::hz1: oscillogramIntervalUs = 1'000'000 / 1; break;
-					case SettingsOscillogramRefreshRate::hz2: oscillogramIntervalUs = 1'000'000 / 2; break;
-					case SettingsOscillogramRefreshRate::hz4: oscillogramIntervalUs = 1'000'000 / 4; break;
-					case SettingsOscillogramRefreshRate::hz8: oscillogramIntervalUs = 1'000'000 / 8; break;
-					case SettingsOscillogramRefreshRate::hz16: oscillogramIntervalUs = 1'000'000 / 16; break;
-					default: oscillogramIntervalUs = 1'000'000 / 32; break;
-				}
-
 				_oscillogramTimeUs = esp_timer_get_time() + oscillogramIntervalUs;
 			}
 
@@ -578,7 +605,7 @@ namespace pizda {
 
 			// Chart
 			{
-				renderer->strokeHorizontalLine(Point(bounds.getX(), oscillogramY), bounds.getWidth(), &Theme::bg1);
+				// renderer->strokeHorizontalLine(Point(bounds.getX(), oscillogramY), bounds.getWidth(), &Theme::bg1);
 
 				int32_t oscillogramOldY = 0;
 				int32_t oscillogramPointX = bounds.getX2();
@@ -626,7 +653,7 @@ namespace pizda {
 				}
 			}
 
-			//
+			// Labels
 			{
 				constexpr static auto oscillogramChartLabelFont = &Theme::fontSmall;
 				constexpr static uint8_t oscillogramChartLabelFontScale = 1;
@@ -652,7 +679,16 @@ namespace pizda {
 				};
 
 				// Min
-				formatTemp(text, oscillogramMinTemp);
+				oscillogramTemp = celsiusToSelectedUnit(oscillogramMinTemp);
+
+				std::snprintf(
+					text.data(),
+					text.size(),
+					"%d.%d / %" PRIu32 " s",
+					oscillogramTemp / 10,
+					oscillogramTemp % 10,
+					oscillogramIntervalUs * bounds.getWidth() / 1'000'000
+				);
 
 				renderOscillogramLabel(
 					Rectangle(
@@ -684,8 +720,8 @@ namespace pizda {
 			// Bounds
 			if (th.settings.spots.min || th.settings.spots.max) {
 				const auto measurementBoundsLesserThanScreen =
-					th.settings.measurementBounds.horizontal < MLX90640::frameWidth
-					|| th.settings.measurementBounds.vertical < MLX90640::frameHeight;
+					th.settings.measurementBounds.width < MLX90640::frameWidth
+					|| th.settings.measurementBounds.height < MLX90640::frameHeight;
 
 				const auto measurementBoundsMenuVisible = th.menu && th.menuRouter.getRoute() == MenuRoute::measurementBounds;
 

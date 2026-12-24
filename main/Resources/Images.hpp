@@ -20,15 +20,17 @@
 #include "Resources/Images/MenuIconIsothermImage.hpp"
 #include "Resources/Images/MenuIconMeasurementImage.hpp"
 #include "Resources/Images/MenuIconMeasurementRangeImage.hpp"
-#include "Resources/Images/MenuIconMeasurementRangeHorizontalImage.hpp"
-#include "Resources/Images/MenuIconMeasurementRangeVerticalImage.hpp"
+#include "Resources/Images/MenuIconMeasurementRangeHeightImage.hpp"
+#include "Resources/Images/MenuIconMeasurementRangeWidthImage.hpp"
+#include "Resources/Images/MenuIconMeasurementRangeXImage.hpp"
+#include "Resources/Images/MenuIconMeasurementRangeYImage.hpp"
 #include "Resources/Images/MenuIconOscillogramImage.hpp"
 #include "Resources/Images/MenuIconPaletteImage.hpp"
 #include "Resources/Images/MenuIconReflectedTemperatureImage.hpp"
 #include "Resources/Images/MenuIconReflectedTemperatureAutoImage.hpp"
 #include "Resources/Images/MenuIconReflectedTemperatureManualImage.hpp"
-#include "Resources/Images/MenuIconSensorModeImage.hpp"
 #include "Resources/Images/MenuIconSampleRateImage.hpp"
+#include "Resources/Images/MenuIconSensorModeImage.hpp"
 #include "Resources/Images/MenuIconSensorSettingsImage.hpp"
 #include "Resources/Images/MenuIconSettingsImage.hpp"
 #include "Resources/Images/MenuIconSpotsImage.hpp"
@@ -58,15 +60,17 @@ namespace pizda {
 			constexpr static MenuIconIsothermImage menuIconIsotherm {};
 			constexpr static MenuIconMeasurementImage menuIconMeasurement {};
 			constexpr static MenuIconMeasurementRangeImage menuIconMeasurementRange {};
-			constexpr static MenuIconMeasurementRangeHorizontalImage menuIconMeasurementRangeHorizontal {};
-			constexpr static MenuIconMeasurementRangeVerticalImage menuIconMeasurementRangeVertical {};
+			constexpr static MenuIconMeasurementRangeHeightImage menuIconMeasurementRangeHeight {};
+			constexpr static MenuIconMeasurementRangeWidthImage menuIconMeasurementRangeWidth {};
+			constexpr static MenuIconMeasurementRangeXImage menuIconMeasurementRangeX {};
+			constexpr static MenuIconMeasurementRangeYImage menuIconMeasurementRangeY {};
 			constexpr static MenuIconOscillogramImage menuIconOscillogram {};
 			constexpr static MenuIconPaletteImage menuIconPalette {};
 			constexpr static MenuIconReflectedTemperatureImage menuIconReflectedTemperature {};
 			constexpr static MenuIconReflectedTemperatureAutoImage menuIconReflectedTemperatureAuto {};
 			constexpr static MenuIconReflectedTemperatureManualImage menuIconReflectedTemperatureManual {};
-			constexpr static MenuIconSensorModeImage menuIconSensorMode {};
 			constexpr static MenuIconSampleRateImage menuIconSampleRate {};
+			constexpr static MenuIconSensorModeImage menuIconSensorMode {};
 			constexpr static MenuIconSensorSettingsImage menuIconSensorSettings {};
 			constexpr static MenuIconSettingsImage menuIconSettings {};
 			constexpr static MenuIconSpotsImage menuIconSpots {};

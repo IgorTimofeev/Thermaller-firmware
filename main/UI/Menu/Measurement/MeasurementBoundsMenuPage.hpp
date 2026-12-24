@@ -9,16 +9,30 @@
 #include "UI/Menu/MenuRoute.hpp"
 
 namespace pizda {
-	class MeasurementBoundsHorizontalMenuItem : public IntMenuItem {
+	class MeasurementBoundsOffsetXMenuItem : public IntMenuItem {
 		public:
-			MeasurementBoundsHorizontalMenuItem();
+			MeasurementBoundsOffsetXMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
-	class MeasurementBoundsVerticalMenuItem : public IntMenuItem {
+	class MeasurementBoundsOffsetYMenuItem : public IntMenuItem {
 		public:
-			MeasurementBoundsVerticalMenuItem();
+			MeasurementBoundsOffsetYMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+	};
+
+	class MeasurementBoundsWidthMenuItem : public IntMenuItem {
+		public:
+			MeasurementBoundsWidthMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+	};
+
+	class MeasurementBoundsHeightMenuItem : public IntMenuItem {
+		public:
+			MeasurementBoundsHeightMenuItem();
 
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
@@ -27,8 +41,10 @@ namespace pizda {
 		public:
 			MeasurementBoundsMenuPage();
 
-			MeasurementBoundsHorizontalMenuItem horizontalItem {};
-			MeasurementBoundsVerticalMenuItem verticalItem {};
+			MeasurementBoundsOffsetXMenuItem offsetXItem {};
+			MeasurementBoundsOffsetYMenuItem offsetYItem {};
+			MeasurementBoundsWidthMenuItem horizontalItem {};
+			MeasurementBoundsHeightMenuItem verticalItem {};
 			BackMenuItem backItem {};
 
 		private:
