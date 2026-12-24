@@ -93,8 +93,6 @@ namespace pizda {
 
 	class SettingsUIMeasurementBounds {
 		public:
-			int8_t x = 0;
-			int8_t y = 0;
 			uint8_t width = 0;
 			uint8_t height = 0;
 	};
@@ -153,8 +151,6 @@ namespace pizda {
 				spots.max = stream.readBool(_spotsMax, true);
 				spots.manual = stream.readBool(_spotsManual, true);
 
-				measurementBounds.x = stream.readUint8(_measurementBoundsX, 0);
-				measurementBounds.y = stream.readUint8(_measurementBoundsY, 0);
 				measurementBounds.width = stream.readUint8(_measurementBoundsHorizontal, static_cast<uint32_t>(MLX90640::frameWidth) * 6 / 10);
 				measurementBounds.height = stream.readUint8(_measurementBoundsVertical, static_cast<uint32_t>(MLX90640::frameHeight) * 5 / 10);
 
@@ -190,8 +186,6 @@ namespace pizda {
 				stream.writeBool(_spotsMax, spots.max);
 				stream.writeBool(_spotsManual, spots.manual);
 
-				stream.writeUint8(_measurementBoundsX, measurementBounds.x);
-				stream.writeUint8(_measurementBoundsY, measurementBounds.y);
 				stream.writeUint8(_measurementBoundsHorizontal, measurementBounds.width);
 				stream.writeUint8(_measurementBoundsVertical, measurementBounds.height);
 
@@ -225,8 +219,6 @@ namespace pizda {
 			constexpr static auto _spotsMax = "spx";
 			constexpr static auto _spotsManual = "spm";
 
-			constexpr static auto _measurementBoundsX = "mbx";
-			constexpr static auto _measurementBoundsY = "mby";
 			constexpr static auto _measurementBoundsHorizontal = "mbw";
 			constexpr static auto _measurementBoundsVertical = "mbh";
 

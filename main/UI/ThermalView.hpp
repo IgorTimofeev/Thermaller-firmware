@@ -66,6 +66,8 @@ namespace pizda {
 			static int32_t frameCoordToScreenCentered(const uint8_t framePos);
 			static Point framePositionToScreenCentered(const uint8_t frameX, const uint8_t frameY);
 
+			int32_t getMeasurementBoundsYOffset() const;
+
 			class Spot {
 				public:
 					size_t frameIndex = 0;

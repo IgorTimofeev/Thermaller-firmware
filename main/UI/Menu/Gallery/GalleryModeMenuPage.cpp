@@ -18,9 +18,9 @@ namespace pizda {
 		});
 
 		addItems({
+			&captureModeItem,
 			&deleteItem,
 			&paletteItem,
-			&captureModeItem,
 			&closeItem
 		});
 

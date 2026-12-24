@@ -11,6 +11,7 @@
 #include "Thermaller.hpp"
 #include "UI/ThermalView.hpp"
 #include "UI/Theme.hpp"
+#include "UI/RenderingUtilities.hpp"
 #include "Resources/Sounds.hpp"
 #include "Hardware/Joystick/Joystick.hpp"
 #include "Settings/GalleryFilesystem.hpp"
@@ -63,8 +64,8 @@ namespace pizda {
 		const auto& th = Thermaller::getInstance();
 
 		_manualSpot.frameIndex = MLX90640::positionToIndex(
-			MLX90640::frameWidth / 2 + th.settings.measurementBounds.x,
-			MLX90640::frameHeight / 2 + th.settings.measurementBounds.y
+			MLX90640::frameWidth / 2,
+			MLX90640::frameHeight / 2 + getMeasurementBoundsYOffset()
 		);
 
 		_manualSpot.updateScreenPositionDirectly();
@@ -146,13 +147,13 @@ namespace pizda {
 		_maxSpot.temp = std::numeric_limits<int16_t>::min();
 
 		const uint8_t measurementBoundsFrameX = std::clamp<int32_t>(
-			MLX90640::frameWidth / 2 - th.settings.measurementBounds.width / 2 + th.settings.measurementBounds.x,
+			MLX90640::frameWidth / 2 - th.settings.measurementBounds.width / 2,
 			0,
 			MLX90640::frameWidth
 		);
 
 		const uint8_t measurementBoundsFrameY = std::clamp<int32_t>(
-			MLX90640::frameHeight / 2 - th.settings.measurementBounds.height / 2 + th.settings.measurementBounds.y,
+			MLX90640::frameHeight / 2 - th.settings.measurementBounds.height / 2 + getMeasurementBoundsYOffset(),
 			0,
 			MLX90640::frameHeight
 		);
@@ -353,22 +354,13 @@ namespace pizda {
 			}
 		}
 
-		constexpr static uint16_t oscillogramHeight = 40;
+		constexpr static uint16_t oscillogramHeight = 36;
 
 		// Histogram & battery indicator
 		{
 			constexpr static uint8_t histogramMargin = 8;
-			constexpr static uint8_t histogramGap = 10;
-
-			constexpr static uint8_t histogramHeight = 10;
+			constexpr static uint8_t histogramHeight = 8;
 			constexpr static uint8_t histogramTextMargin = 5;
-
-			constexpr static uint8_t batteryWidth = 22;
-			constexpr static uint8_t batteryHeight = histogramHeight;
-			constexpr static uint8_t batteryTipWidth = 2;
-			constexpr static uint8_t batteryTipHeight = 4;
-			constexpr static uint8_t batteryBodyThickness = 1;
-			constexpr static uint16_t batteryMaxChargeWidth = batteryWidth - batteryTipWidth - batteryBodyThickness * 2;
 
 			int32_t histogramY;
 			int32_t histogramTextY;
@@ -385,14 +377,10 @@ namespace pizda {
 				histogramTextY = histogramY - histogramTextMargin - _labelFont->getLineHeight(_labelFontScale);
 			}
 
-			const int32_t batteryX = x2 - histogramMargin - batteryWidth;
-			const int32_t batteryY = histogramY;
-			const int32_t batteryYCenter = batteryY + batteryHeight / 2;
-
 			// Histogram
 			if (th.settings.histogram.visible) {
 				const int32_t histogramX = bounds.getX() + histogramMargin;
-				const uint16_t histogramWidth = bounds.getWidth() - histogramMargin - histogramGap - batteryWidth - histogramMargin;
+				const uint16_t histogramWidth = bounds.getWidth() - histogramMargin * 2;
 				const uint16_t histogramActiveWidth = histogramWidth - 2;
 				constexpr static uint16_t histogramActiveHeight = histogramHeight - 2;
 
@@ -467,82 +455,7 @@ namespace pizda {
 			}
 
 			// Rendering battery
-			{
-				// Tip
-				renderer->fillRectangle(
-					Rectangle(batteryX + batteryWidth - batteryTipWidth, batteryYCenter - batteryTipHeight / 2, batteryTipWidth, batteryTipHeight),
-					&Theme::bg1
-				);
-
-				// Body
-				renderer->strokeRectangle(
-					Rectangle(batteryX, batteryY, batteryWidth - batteryTipWidth, batteryHeight),
-					&Theme::bg1
-				);
-
-				// Charge
-
-				// static int32_t batteryChargeP = 0xFFFF;
-				//
-				// batteryChargeP -= 0xFFFF * 10 / 1000;
-				//
-				// if (batteryChargeP< 0)
-				// 	batteryChargeP = 0xFFFF;
-				//
-				// const uint16_t batteryCharge = static_cast<uint16_t>(batteryChargeP);
-
-				const auto batteryCharge = th.battery.getChargeUint16();
-				const auto batteryChargeWidth = Math::divideRounding<int32_t>(static_cast<int32_t>(batteryCharge) * static_cast<int32_t>(batteryMaxChargeWidth), 0xFFFF);
-
-				constexpr static std::array batteryChargeColorPairs {
-					std::pair<const Color*, const Color*> { &Theme::batteryBad1, &Theme::batteryBad2 },
-					std::pair<const Color*, const Color*> { &Theme::batteryNeutral1, &Theme::batteryNeutral2 },
-					std::pair<const Color*, const Color*> { &Theme::batteryGood1, &Theme::batteryGood2 }
-				};
-
-				const auto& batteryChargeColorPair = batteryChargeColorPairs[Math::divideRounding<int32_t>(static_cast<int32_t>(batteryCharge) * static_cast<int32_t>(batteryChargeColorPairs.size() - 1), 0xFFFF)];
-
-				renderer->fillRectangle(
-					Rectangle(
-						batteryX + batteryBodyThickness,
-						batteryY + batteryBodyThickness,
-						batteryChargeWidth,
-						batteryHeight - batteryBodyThickness * 2
-					),
-					batteryChargeColorPair.first
-				);
-
-				renderer->fillRectangle(
-					Rectangle(
-						batteryX + batteryBodyThickness + batteryChargeWidth,
-						batteryY + batteryBodyThickness,
-						batteryMaxChargeWidth - batteryChargeWidth,
-						batteryHeight - batteryBodyThickness * 2
-					),
-					batteryChargeColorPair.second
-				);
-
-				// Voltage
-				const auto batteryVoltageMV = th.battery.getVoltageMV();
-
-				std::snprintf(
-					text.data(),
-					text.size(),
-					"%d.%dV",
-					static_cast<uint16_t>(batteryVoltageMV / 1'000),
-					static_cast<uint16_t>(batteryVoltageMV % 1'000 / 100)
-				);
-
-				renderer->putText(
-					Point(
-						batteryX + (batteryWidth - batteryTipWidth) / 2 - Theme::fontSmall.getWidth(text.data()) / 2,
-						batteryY + batteryHeight / 2 - Theme::fontSmall.getLineHeight() / 2
-					),
-					&Theme::fontSmall,
-					&Theme::bg1,
-					text.data()
-				);
-			}
+			RenderingUtilities::renderBattery(renderer, bounds);
 		}
 
 		// Oscillogram
@@ -911,6 +824,20 @@ namespace pizda {
 			frameCoordToScreenCentered(frameX),
 			frameCoordToScreenCentered(frameY)
 		};
+	}
+
+	int32_t ThermalView::getMeasurementBoundsYOffset() const {
+		const auto& th = Thermaller::getInstance();
+
+		int32_t result = 0;
+
+		if (enableOscillogram && th.settings.oscillogram.visible)
+			result -= 1;
+
+		if (th.settings.histogram.visible)
+			result -= 1;
+
+		return result;
 	}
 
 	MLXThermalView::MLXThermalView() {

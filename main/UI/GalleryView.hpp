@@ -64,6 +64,7 @@ namespace pizda {
 
 		protected:
 			void onEventAfterChildren(Event* event) override;
+			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
 		private:
 			constexpr static auto _logTag = "Gallery";

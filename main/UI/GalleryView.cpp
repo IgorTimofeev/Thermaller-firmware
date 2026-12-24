@@ -8,6 +8,7 @@
 #include "Settings/GalleryFilesystem.hpp"
 #include "Thermaller.hpp"
 #include "Resources/Sounds.hpp"
+#include "UI/RenderingUtilities.hpp"
 
 namespace pizda {
 	GalleryItemView::GalleryItemView(GalleryView* galleryView) : _galleryView(galleryView) {
@@ -187,6 +188,12 @@ namespace pizda {
 		}
 
 		event->setHandled(true);
+	}
+
+	void GalleryView::onRender(Renderer* renderer, const Rectangle& bounds) {
+		Selector::onRender(renderer, bounds);
+
+		RenderingUtilities::renderBattery(renderer, bounds);
 	}
 
 	void GalleryView::updateFilenames() {
