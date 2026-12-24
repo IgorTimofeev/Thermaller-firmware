@@ -32,7 +32,6 @@ namespace pizda {
 
 			PaletteTypeMenuItem paletteItem {};
 			IsothermMenuItem isothermItem {};
-			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
 			BackMenuItem backItem {};
 
 		private:

@@ -8,9 +8,9 @@
 namespace pizda {
 	using namespace YOBA;
 
-	class MenuIconSensorSampleRateImage : public EmbeddedImage {
+	class MenuIconSampleRateImage : public EmbeddedImage {
 		public:
-			constexpr MenuIconSensorSampleRateImage() : EmbeddedImage(
+			constexpr MenuIconSampleRateImage() : EmbeddedImage(
 				ColorModel::RGB565,
 				EmbeddedImageOptions::alpha1Bit,
 				Size(16, 16),

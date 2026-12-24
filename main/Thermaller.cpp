@@ -39,19 +39,19 @@ namespace pizda {
 		displayInterface.setup(
 			Config::SPI::MOSI,
 			Config::SPI::SCK,
-			Config::Display::SS,
-			Config::Display::DC,
-			Config::Display::RST,
+			Config::display::SS,
+			Config::display::DC,
+			Config::display::RST,
 
 			Config::SPI::hostDevice,
-			Config::Display::SPIMode,
-			Config::Display::SPIFrequencyHz
+			Config::display::SPIMode,
+			Config::display::SPIFrequencyHz
 		);
 
 		display.setup(
 			&displayInterface,
 
-			Config::Display::resolution,
+			Config::display::resolution,
 			Rotation::none,
 			ColorModel::RGB565
 		);
@@ -105,20 +105,20 @@ namespace pizda {
 
 		// Battery
 		batteryVoltmeter.setup(
-			Config::Battery::transistorPin,
+			Config::battery::transistorPin,
 
-			Config::Battery::ADCUnit,
+			Config::battery::ADCUnit,
 			ADCOneshotUnit1,
-			Config::Battery::ADCChannel,
+			Config::battery::ADCChannel,
 
-			Config::Battery::dividerResistanceR1,
-			Config::Battery::dividerResistanceR2
+			Config::battery::dividerResistanceR1,
+			Config::battery::dividerResistanceR2
 		);
 
 		battery.setup(
 			&batteryVoltmeter,
-			Config::Battery::voltageMin,
-			Config::Battery::voltageMax,
+			Config::battery::voltageMin,
+			Config::battery::voltageMax,
 			8
 		);
 

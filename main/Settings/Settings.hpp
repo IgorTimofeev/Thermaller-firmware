@@ -54,6 +54,32 @@ namespace pizda {
 			int16_t rangeMin = 0;
 			int16_t rangeMax = 0;
 	};
+
+	enum class SettingsOscillogramRefreshRate : uint8_t {
+		hz1,
+		hz2,
+		hz4,
+		hz8,
+		hz16,
+		hz32,
+
+		maxValue = hz32
+	};
+
+	enum class SettingsOscillogramSource : uint8_t {
+		min,
+		max,
+		manual,
+
+		maxValue = manual
+	};
+
+	class SettingsSensorOscillogram {
+		public:
+			bool visible = true;
+			SettingsOscillogramSource source = SettingsOscillogramSource::manual;
+			SettingsOscillogramRefreshRate refreshRate = SettingsOscillogramRefreshRate::hz1;
+	};
 	
 	class SettingsUISpots {
 		public:
@@ -77,11 +103,13 @@ namespace pizda {
 			int16_t reflectedTemperatureValue = 0;
 
 			uint8_t emissivityPercent = 0;
+			uint8_t frameEMAFilterPercent = 0;
+
+			SettingsSensorHistogram histogram {};
+			SettingsSensorOscillogram oscillogram {};
 
 			bool interpolation = false;
-			
-			SettingsSensorHistogram histogram {};
-			
+
 			SettingsUISpots spots {};
 			ThermalPalette palette = ThermalPalette::hunting;
 			int16_t isotherm = 0;
@@ -102,13 +130,19 @@ namespace pizda {
 				reflectedTemperatureValue = stream.readInt16(_reflectedTemperatureValue, 26);
 
 				emissivityPercent = stream.readUint8(_emissivityPercent, 95);
-								
+				frameEMAFilterPercent = stream.readUint8(_frameEMAFilterPercent, 90);
+
+				histogram.visible = stream.readBool(_histogramVisible, true);
 				histogram.rangeAuto = stream.readBool(_histogramRangeAuto, true);
 				histogram.rangeMin = stream.readInt16(_histogramRangeMin, 22);
 				histogram.rangeMax = stream.readInt16(_histogramRangeMax, 37);
 
+				oscillogram.visible = stream.readBool(_oscillogramVisible, false);
+				oscillogram.source = stream.readEnum<SettingsOscillogramSource>(_oscillogramSource, SettingsOscillogramSource::manual);
+				oscillogram.refreshRate = stream.readEnum<SettingsOscillogramRefreshRate>(_oscillogramRefreshRate, SettingsOscillogramRefreshRate::hz1);
+
 				interpolation = stream.readBool(_interpolation, false);
-				
+
 				// UI
 				spots.min = stream.readBool(_spotsMin, true);
 				spots.max = stream.readBool(_spotsMax, true);
@@ -131,10 +165,16 @@ namespace pizda {
 				stream.writeInt16(_reflectedTemperatureValue, reflectedTemperatureValue);
 
 				stream.writeUint8(_emissivityPercent, emissivityPercent);
+				stream.writeUint8(_frameEMAFilterPercent, frameEMAFilterPercent);
 
+				stream.writeBool(_histogramVisible, histogram.visible);
 				stream.writeBool(_histogramRangeAuto, histogram.rangeAuto);
 				stream.writeInt16(_histogramRangeMin, histogram.rangeMin);
 				stream.writeInt16(_histogramRangeMax, histogram.rangeMax);
+
+				stream.writeBool(_oscillogramVisible, oscillogram.visible);
+				stream.writeEnum<SettingsOscillogramSource>(_oscillogramSource, oscillogram.source);
+				stream.writeEnum<SettingsOscillogramRefreshRate>(_oscillogramRefreshRate, oscillogram.refreshRate);
 
 				stream.writeBool(_interpolation, interpolation);
 
@@ -159,10 +199,16 @@ namespace pizda {
 			constexpr static auto _reflectedTemperatureValue = "rtv";
 
 			constexpr static auto _emissivityPercent = "emp";
+			constexpr static auto _frameEMAFilterPercent = "fep";
 
+			constexpr static auto _histogramVisible = "hvs";
 			constexpr static auto _histogramRangeAuto = "hra";
 			constexpr static auto _histogramRangeMin = "hri";
 			constexpr static auto _histogramRangeMax = "hrx";
+
+			constexpr static auto _oscillogramVisible = "ovs";
+			constexpr static auto _oscillogramSource = "osr";
+			constexpr static auto _oscillogramRefreshRate = "orr";
 
 			constexpr static auto _interpolation = "int";
 

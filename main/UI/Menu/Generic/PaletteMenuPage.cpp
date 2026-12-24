@@ -59,7 +59,6 @@ namespace pizda {
 		addItems({
 			&paletteItem,
 			&isothermItem,
-			&histogramItem,
 			&backItem
 		});
 

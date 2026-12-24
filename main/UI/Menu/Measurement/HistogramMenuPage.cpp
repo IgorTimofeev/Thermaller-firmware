@@ -45,7 +45,7 @@ namespace pizda {
 	}
 
 	MinHistogramMenuItem::MinHistogramMenuItem() {
-		setText("Range min");
+		setText("Minimum");
 		setIcon(&Images::menuIconHistogramMin);
 		setValue(Thermaller::getInstance().settings.histogram.rangeMin);
 	}
@@ -62,7 +62,7 @@ namespace pizda {
 	}
 
 	MaxHistogramMenuItem::MaxHistogramMenuItem() {
-		setText("Range max");
+		setText("Maximum");
 		setIcon(&Images::menuIconHistogramMax);
 		setValue(Thermaller::getInstance().settings.histogram.rangeMax);
 	}

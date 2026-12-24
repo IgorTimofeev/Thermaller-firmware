@@ -9,51 +9,13 @@
 #include "UI/Menu/MenuRoute.hpp"
 
 namespace pizda {
-	class SensorSampleRateMenuItem : public VariantMenuItem {
-		public:
-			SensorSampleRateMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-
-		protected:
-			const char* variantToString() override;
-	};
-
-	class SensorModeMenuItem : public VariantMenuItem {
-		public:
-			SensorModeMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-
-		protected:
-			const char* variantToString() override;
-	};
-
-	class InterpolationMenuItem : public BoolMenuItem {
-		public:
-			InterpolationMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-	};
-
-	class TemperatureUnitMenuItem : public VariantMenuItem {
-		public:
-			TemperatureUnitMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-
-		protected:
-			const char* variantToString() override;
-	};
-
 	class SettingsMenuPage : public MenuPage {
 		public:
 			SettingsMenuPage();
 
-			SensorSampleRateMenuItem sensorSampleRateItem {};
-			SensorModeMenuItem sensorModeItem {};
-			InterpolationMenuItem frameInterpolationItem {};
-			TemperatureUnitMenuItem temperatureUnitItem {};
+			MenuRouteMenuItem frameProcessingItem { &Images::menuIconFrameProcessingSettings, "Post-processing", MenuRoute::settingsFrameProcessing };
+			MenuRouteMenuItem sensorItem { &Images::menuIconSensorSettings, "Sensor", MenuRoute::settingsSensor };
+			MenuRouteMenuItem interfaceItem { &Images::menuIconInterfaceSettings, "Interface", MenuRoute::settingsInterface };
 			BackMenuItem backItem {};
 
 		private:

@@ -18,20 +18,20 @@ namespace pizda {
 
 		_axisX.setup(
 			&th.ADCOneshotUnit1,
-			Config::Joystick::AxisX::channel,
-			Config::Joystick::AxisX::invertInput
+			Config::joystick::axisX::channel,
+			Config::joystick::axisX::invertInput
 		);
 
 		_axisY.setup(
 			&th.ADCOneshotUnit1,
-			Config::Joystick::AxisY::channel,
-			Config::Joystick::AxisY::invertInput
+			Config::joystick::axisY::channel,
+			Config::joystick::axisY::invertInput
 		);
 
 		// Button
 		{
 			gpio_config_t g = {};
-			g.pin_bit_mask = 1ULL << Config::Joystick::button;
+			g.pin_bit_mask = 1ULL << Config::joystick::button;
 			g.mode = GPIO_MODE_INPUT;
 			g.pull_up_en = GPIO_PULLUP_ENABLE;
 			g.pull_down_en = GPIO_PULLDOWN_DISABLE;
@@ -66,7 +66,7 @@ namespace pizda {
 		handleAxis(_axisY, JoystickEventType::up, JoystickEventType::down);
 
 		// Button
-		const auto buttonPressed = !gpio_get_level(Config::Joystick::button);
+		const auto buttonPressed = !gpio_get_level(Config::joystick::button);
 
 		if (_buttonPressed && _buttonHoldTimeUs > 0 && esp_timer_get_time() >= _buttonHoldTimeUs) {
 			JoystickEvent event { JoystickEventType::hold };

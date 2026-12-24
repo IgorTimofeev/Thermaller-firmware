@@ -15,11 +15,15 @@
 
 #include "UI/Menu/Measurement/CaptureModeMenuPage.hpp"
 #include "UI/Menu/Measurement/HistogramMenuPage.hpp"
-#include "UI/Menu/Measurement/SettingsMenuPage.hpp"
 #include "UI/Menu/Measurement/ReflectedTemperatureSensorMenuPage.hpp"
 #include "UI/Menu/Measurement/SpotsMenuPage.hpp"
 #include "UI/Menu/Measurement/MeasurementMenuPage.hpp"
 #include "UI/Menu/Measurement/MeasurementBoundsMenuPage.hpp"
+#include "UI/Menu/Measurement/SettingsMenuPage.hpp"
+#include "UI/Menu/Measurement/FrameProcessingSettingsMenuPage.hpp"
+#include "UI/Menu/Measurement/InterfaceSettingsMenuPage.hpp"
+#include "UI/Menu/Measurement/SensorSettingsMenuPage.hpp"
+#include "UI/Menu/Measurement/OscillogramMenuPage.hpp"
 
 #include "UI/Menu/Gallery/GalleryModeMenuPage.hpp"
 
@@ -58,6 +62,18 @@ namespace pizda {
 				setPage(new SettingsMenuPage());
 				break;
 			}
+			case MenuRoute::settingsSensor: {
+				setPage(new SensorSettingsMenuPage());
+				break;
+			}
+			case MenuRoute::settingsInterface: {
+				setPage(new InterfaceSettingsMenuPage());
+				break;
+			}
+			case MenuRoute::settingsFrameProcessing: {
+				setPage(new FrameProcessingSettingsMenuPage());
+				break;
+			}
 			case MenuRoute::histogram: {
 				setPage(new HistogramMenuPage());
 				break;
@@ -80,6 +96,10 @@ namespace pizda {
 			}
 			case MenuRoute::measurementBounds: {
 				setPage(new MeasurementBoundsMenuPage());
+				break;
+			}
+			case MenuRoute::oscillogram: {
+				setPage(new OscillogramMenuPage());
 				break;
 			}
 			case MenuRoute::gallery: {

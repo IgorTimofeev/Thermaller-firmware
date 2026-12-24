@@ -27,7 +27,7 @@ namespace pizda {
 					constexpr static gpio_num_t MOSI = GPIO_NUM_16;
 			};
 
-			class Display {
+			class display {
 				public:
 					constexpr static gpio_num_t SS = GPIO_NUM_17;
 					constexpr static gpio_num_t DC = GPIO_NUM_18;
@@ -39,7 +39,7 @@ namespace pizda {
 					constexpr static YOBA::Size resolution { 240, 320 };
 			};
 
-			class Battery {
+			class battery {
 				public:
 					constexpr static gpio_num_t transistorPin = GPIO_NUM_6;
 
@@ -53,22 +53,22 @@ namespace pizda {
 					constexpr static uint32_t dividerResistanceR2 = 330'000;
 			};
 
-			class Buzzer {
+			class buzzer {
 				public:
 					constexpr static gpio_num_t gpio = GPIO_NUM_5;
 					constexpr static ledc_channel_t channel = LEDC_CHANNEL_0;
 			};
 
-			class Joystick {
+			class joystick {
 				public:
-					class AxisX {
+					class axisX {
 						public:
 							constexpr static adc_unit_t unit = ADC_UNIT_1;
 							constexpr static adc_channel_t channel = ADC_CHANNEL_2;
 							constexpr static bool invertInput = true;
 					};
 
-					class AxisY {
+					class axisY {
 						public:
 							constexpr static adc_unit_t unit = ADC_UNIT_1;
 							constexpr static adc_channel_t channel = ADC_CHANNEL_1;

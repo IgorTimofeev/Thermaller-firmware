@@ -44,17 +44,18 @@ namespace pizda {
 			void resetManualSpot();
 
 		protected:
-			void onTick() override;
-			void onEvent(Event* event) override;
-			void onRender(Renderer* renderer, const Rectangle& bounds) override;
+			constexpr static uint16_t _framePixelSize = Config::display::resolution.getWidth() / MLX90640::frameWidth;
 
-			constexpr static uint16_t _framePixelSize = Config::Display::resolution.getWidth() / MLX90640::frameWidth;
-
-			constexpr static auto _font = &Theme::fontSmall;
-			constexpr static uint8_t _fontScale = 2;
+			constexpr static auto _labelFont = &Theme::fontSmall;
+			constexpr static uint8_t _labelFontScale = 2;
 			constexpr static uint8_t _textShadowOffset = 1;
 
 			bool enableSpotsInterpolation = true;
+			bool enableOscillogram = true;
+
+			void onTick() override;
+			void onEvent(Event* event) override;
+			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
 			static float celsiusToFahrenheit(const float celsius) noexcept;
 			static float celsiusToKelvin(const float celsius) noexcept;
@@ -110,6 +111,10 @@ namespace pizda {
 			Spot _manualSpot {};
 
 			int64_t _spotsInterpolationTimeUs = 0;
+
+			std::array<int16_t, Config::display::resolution.getWidth() + 1> _oscillogramHistory {};
+			size_t _oscillogramIndex = 0;
+			int64_t _oscillogramTimeUs = 0;
 	};
 
 	class MLXThermalView : public ThermalView {

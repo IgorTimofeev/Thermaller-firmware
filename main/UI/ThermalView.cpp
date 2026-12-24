@@ -1,6 +1,7 @@
 #include <ranges>
 #include <span>
 #include <array>
+#include <inttypes.h>
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -152,8 +153,8 @@ namespace pizda {
 			size_t frameIndex = 0;
 			int16_t frameTemp;
 
-			for (size_t frameY = 0; frameY < MLX90640::frameWidth; frameY++) {
-				for (size_t frameX = 0; frameX < MLX90640::frameHeight; frameX++) {
+			for (size_t frameY = 0; frameY < MLX90640::frameHeight; frameY++) {
+				for (size_t frameX = 0; frameX < MLX90640::frameWidth; frameX++) {
 					frameTemp = frame[frameIndex];
 
 					// Histogram min / max
@@ -196,6 +197,9 @@ namespace pizda {
 			maxHistogramTemp = th.settings.histogram.rangeMax * 10;
 		}
 
+		// Updating manual spot temp
+		_manualSpot.temp = frame[_manualSpot.frameIndex];
+
 		const auto histogramMaxMinDelta = maxHistogramTemp - minHistogramTemp;
 
 		// Updating spot positions
@@ -217,7 +221,7 @@ namespace pizda {
 		const auto palette = getPaletteSpan(th.settings.palette);
 		const int16_t isotherm = th.settings.isotherm * 10;
 
-		// Rendering frame
+		// Frame
 		{
 			// Interpolation is SOOO FREAKING SLOW, even with direct pixel buffer access
 			// Totally not recommended, -nan/10 experience
@@ -328,10 +332,12 @@ namespace pizda {
 			}
 		}
 
-		// Rendering histogram & battery indicator
+		constexpr static uint16_t oscillogramHeight = 40;
+
+		// Histogram & battery indicator
 		{
-			constexpr static uint8_t toolbarMargin = 8;
-			constexpr static uint8_t toolbarGap = 10;
+			constexpr static uint8_t histogramMargin = 8;
+			constexpr static uint8_t histogramGap = 10;
 
 			constexpr static uint8_t histogramHeight = 10;
 			constexpr static uint8_t histogramTextMargin = 5;
@@ -343,18 +349,29 @@ namespace pizda {
 			constexpr static uint8_t batteryBodyThickness = 1;
 			constexpr static uint16_t batteryMaxChargeWidth = batteryWidth - batteryTipWidth - batteryBodyThickness * 2;
 
-			const int32_t histogramX = bounds.getX() + toolbarMargin;
-			const int32_t histogramY = y2 - toolbarMargin - histogramHeight;
-			const uint16_t histogramWidth = bounds.getWidth() - toolbarMargin - toolbarGap - batteryWidth - toolbarMargin;
-			const uint16_t histogramActiveWidth = histogramWidth - 2;
-			constexpr static uint16_t histogramActiveHeight = histogramHeight - 2;
+			int32_t histogramY;
+			int32_t histogramTextY;
 
-			const int32_t batteryX = x2 - toolbarMargin - batteryWidth;
+			if (enableOscillogram && th.settings.oscillogram.visible) {
+				histogramY = bounds.getY() + histogramMargin;
+				histogramTextY = histogramY + histogramHeight + histogramTextMargin;
+			}
+			else {
+				histogramY = y2 - histogramMargin - histogramHeight;
+				histogramTextY = histogramY - histogramTextMargin - _labelFont->getLineHeight(_labelFontScale);
+			}
+
+			const int32_t batteryX = x2 - histogramMargin - batteryWidth;
 			const int32_t batteryY = histogramY;
 			const int32_t batteryYCenter = batteryY + batteryHeight / 2;
 
 			// Rendering histogram
 			if (th.settings.histogram.visible) {
+				const int32_t histogramX = bounds.getX() + histogramMargin;
+				const uint16_t histogramWidth = bounds.getWidth() - histogramMargin - histogramGap - batteryWidth - histogramMargin;
+				const uint16_t histogramActiveWidth = histogramWidth - 2;
+				constexpr static uint16_t histogramActiveHeight = histogramHeight - 2;
+
 				renderer->strokeRectangle(
 					Rectangle(histogramX, histogramY, histogramWidth, histogramHeight),
 					&Theme::bg1
@@ -381,7 +398,6 @@ namespace pizda {
 				}
 
 				// Texts
-				const auto textY = histogramY - histogramTextMargin - _font->getLineHeight(_fontScale);
 
 				// Left
 				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(minHistogramTemp) / 10.f));
@@ -390,7 +406,7 @@ namespace pizda {
 					renderer,
 					{
 						histogramX,
-						textY
+						histogramTextY
 					},
 					text.data()
 				);
@@ -401,8 +417,8 @@ namespace pizda {
 				renderShadowedText(
 					renderer,
 					{
-						histogramX + histogramWidth - _font->getWidth(_fontScale, text.data()),
-						textY
+						histogramX + histogramWidth - _labelFont->getWidth(_labelFontScale, text.data()),
+						histogramTextY
 					},
 					text.data()
 				);
@@ -467,7 +483,13 @@ namespace pizda {
 				// Voltage
 				const auto batteryVoltageMV = th.battery.getVoltageMV();
 
-				std::snprintf(text.data(), text.size(), "%d.%dV", static_cast<uint16_t>(batteryVoltageMV / 1'000), static_cast<uint16_t>(batteryVoltageMV % 1'000 / 100));
+				std::snprintf(
+					text.data(),
+					text.size(),
+					"%d.%dV",
+					static_cast<uint16_t>(batteryVoltageMV / 1'000),
+					static_cast<uint16_t>(batteryVoltageMV % 1'000 / 100)
+				);
 
 				renderer->putText(
 					Point(
@@ -481,45 +503,217 @@ namespace pizda {
 			}
 		}
 
+		// Oscillogram
+		if (enableOscillogram && th.settings.oscillogram.visible) {
+			int16_t oscillogramTemp;
+
+			// Selecting next oscillogram temperature
+			switch (th.settings.oscillogram.source) {
+				case SettingsOscillogramSource::min: oscillogramTemp = _minSpot.temp; break;
+				case SettingsOscillogramSource::max: oscillogramTemp = _maxSpot.temp; break;
+				default: oscillogramTemp = _manualSpot.temp; break;
+			}
+
+			if (esp_timer_get_time() >= _oscillogramTimeUs) {
+				// TODO: replace this shit with ring buffer
+				if (_oscillogramIndex > 0)
+					std::move(_oscillogramHistory.begin(), _oscillogramHistory.begin() + _oscillogramIndex, _oscillogramHistory.begin() + 1);
+
+				_oscillogramHistory[0] = oscillogramTemp;
+
+				if (_oscillogramIndex < _oscillogramHistory.size() - 1)
+					_oscillogramIndex++;
+
+				// Delaying
+				uint32_t oscillogramIntervalUs;
+
+				switch (th.settings.oscillogram.refreshRate) {
+					case SettingsOscillogramRefreshRate::hz1: oscillogramIntervalUs = 1'000'000 / 1; break;
+					case SettingsOscillogramRefreshRate::hz2: oscillogramIntervalUs = 1'000'000 / 2; break;
+					case SettingsOscillogramRefreshRate::hz4: oscillogramIntervalUs = 1'000'000 / 4; break;
+					case SettingsOscillogramRefreshRate::hz8: oscillogramIntervalUs = 1'000'000 / 8; break;
+					case SettingsOscillogramRefreshRate::hz16: oscillogramIntervalUs = 1'000'000 / 16; break;
+					default: oscillogramIntervalUs = 1'000'000 / 32; break;
+				}
+
+				_oscillogramTimeUs = esp_timer_get_time() + oscillogramIntervalUs;
+			}
+
+			// Computing min/max
+			int16_t oscillogramMinTemp = std::numeric_limits<int16_t>::max();
+			int16_t oscillogramMaxTemp = std::numeric_limits<int16_t>::min();
+
+			for (size_t i = 0; i < _oscillogramIndex; i++) {
+				oscillogramTemp = _oscillogramHistory[i];
+
+				if (oscillogramTemp < oscillogramMinTemp)
+					oscillogramMinTemp = oscillogramTemp;
+
+				if (oscillogramTemp > oscillogramMaxTemp)
+					oscillogramMaxTemp = oscillogramTemp;
+			}
+
+			// Drawing shit
+			const int16_t oscillogramMaxMinDelta = oscillogramMaxTemp - oscillogramMinTemp;
+			const int32_t oscillogramY = y2 - oscillogramHeight + 1;
+			const int32_t oscillogramY2 = oscillogramY + oscillogramHeight - 1;
+
+			// Chart
+			{
+				int32_t oscillogramOldY = 0;
+				int32_t oscillogramPointX = bounds.getX2();
+				int32_t oscillogramPointY = oscillogramY2;
+
+				const auto oscillogramTempToY = [oscillogramMinTemp, oscillogramMaxMinDelta, oscillogramY2](const int16_t temp) {
+					return
+						oscillogramMaxMinDelta == 0
+						? oscillogramY2
+						: oscillogramY2 - (temp - oscillogramMinTemp) * static_cast<int32_t>(oscillogramHeight - 1) / oscillogramMaxMinDelta;
+				};
+
+				for (size_t i = 0; i < _oscillogramIndex; i++) {
+					oscillogramTemp = _oscillogramHistory[i];
+
+					oscillogramPointY = oscillogramTempToY(oscillogramTemp);
+
+					renderer->strokeVerticalLine(
+						Point(oscillogramPointX, oscillogramPointY),
+						oscillogramY2 - oscillogramPointY + 1,
+						getPaletteColor(
+							palette,
+							minHistogramTemp,
+							maxHistogramTemp,
+							maxHistogramTemp - minHistogramTemp,
+							isotherm,
+							oscillogramTemp
+						)
+					);
+
+					// Connecting old with new
+					if (i > 0) {
+						const auto oscillogramLineMinY = std::min(oscillogramPointY, oscillogramOldY);
+						const auto oscillogramLineMaxY = std::max(oscillogramPointY, oscillogramOldY);
+
+						renderer->strokeVerticalLine(
+							Point(oscillogramPointX, oscillogramLineMinY),
+							oscillogramLineMaxY - oscillogramLineMinY + 1,
+							&Theme::bg1
+						);
+					}
+
+					oscillogramOldY = oscillogramPointY;
+					oscillogramPointX--;
+				}
+			}
+
+			//
+			{
+				constexpr static auto oscillogramChartLabelFont = &Theme::fontSmall;
+				constexpr static uint8_t oscillogramChartLabelFontScale = 1;
+				constexpr static uint8_t oscillogramChartLabelHorizontalTextMargin = 2;
+				constexpr static uint8_t oscillogramChartLabelVerticalTextMargin = 1;
+
+				const auto renderOscillogramLabel = [renderer](const Rectangle& labelBounds, const char* text) {
+					renderer->fillRectangle(
+						labelBounds,
+						&Theme::bg1
+					);
+
+					renderer->putText(
+						Point(
+							labelBounds.getX() + oscillogramChartLabelHorizontalTextMargin,
+							labelBounds.getY() + oscillogramChartLabelVerticalTextMargin
+						),
+						oscillogramChartLabelFont,
+						oscillogramChartLabelFontScale,
+						&Theme::fg1,
+						text
+					);
+				};
+
+				// Min
+				std::snprintf(
+					text.data(),
+					text.size(),
+					"%.1f",
+					celsiusToSelectedUnit(static_cast<float>(oscillogramMinTemp) / 10.f)
+				);
+
+				renderOscillogramLabel(
+					Rectangle(
+						bounds.getX(),
+						y2 - oscillogramChartLabelFont->getLineHeight() - oscillogramChartLabelVerticalTextMargin * 2 + 1,
+						oscillogramChartLabelFont->getWidth(oscillogramChartLabelFontScale, text.data()) + oscillogramChartLabelHorizontalTextMargin * 2,
+						oscillogramChartLabelFont->getLineHeight(oscillogramChartLabelFontScale) + oscillogramChartLabelVerticalTextMargin * 2
+					),
+					text.data()
+				);
+
+				// Max
+				std::snprintf(
+					text.data(),
+					text.size(),
+					"%.1f",
+					celsiusToSelectedUnit(static_cast<float>(oscillogramMaxTemp) / 10.f)
+				);
+
+				renderOscillogramLabel(
+					Rectangle(
+						bounds.getX(),
+						oscillogramY,
+						oscillogramChartLabelFont->getWidth(oscillogramChartLabelFontScale, text.data()) + oscillogramChartLabelHorizontalTextMargin * 2,
+						oscillogramChartLabelFont->getLineHeight(oscillogramChartLabelFontScale) + oscillogramChartLabelVerticalTextMargin * 2
+					),
+					text.data()
+				);
+			}
+		}
+
 		// Rendering spots
 		{
 			// Bounds
 			if (th.settings.spots.min || th.settings.spots.max) {
 				const uint16_t measurementBoundsWidth = th.settings.measurementBounds.vertical * _framePixelSize;
 				const uint16_t measurementBoundsHeight = th.settings.measurementBounds.horizontal * _framePixelSize;
-				const int32_t measurementBoundsX = center.getX() - measurementBoundsWidth / 2;
-				const int32_t measurementBoundsY = center.getY() - measurementBoundsHeight / 2;
-				const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
-				const int32_t measurementBoundsY2 = measurementBoundsY + measurementBoundsHeight - 1;
 
-				if (th.menu && th.menuRouter.getRoute() == MenuRoute::measurementBounds) {
-					renderer->strokeRectangle(
-						Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
-						&Theme::fg6
-					);
+				const auto measurementBoundsLesserThanScreen = measurementBoundsWidth < bounds.getWidth() || measurementBoundsHeight < bounds.getHeight();
+				const auto measurementBoundsMenuVisible = th.menu && th.menuRouter.getRoute() == MenuRoute::measurementBounds;
+
+				if (measurementBoundsLesserThanScreen || measurementBoundsMenuVisible) {
+					const int32_t measurementBoundsX = center.getX() - measurementBoundsWidth / 2;
+					const int32_t measurementBoundsY = center.getY() - measurementBoundsHeight / 2;
+					const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
+					const int32_t measurementBoundsY2 = measurementBoundsY + measurementBoundsHeight - 1;
+
+					if (measurementBoundsMenuVisible) {
+						renderer->strokeRectangle(
+							Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
+							&Theme::fg6
+						);
+					}
+
+					constexpr static uint8_t lineLength = 8;
+
+					// Top left
+					renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
+
+					// Top right
+					renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY), lineLength, &Theme::fg1);
+
+					// Bottom right
+					renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY2), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
+
+					// Bottom left
+					renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY2), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
 				}
-
-				constexpr static uint8_t lineLength = 8;
-
-				// Top left
-				renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
-				renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
-
-				// Top right
-				renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY), lineLength, &Theme::fg1);
-				renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY), lineLength, &Theme::fg1);
-
-				// Bottom right
-				renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY2), lineLength, &Theme::fg1);
-				renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
-
-				// Bottom left
-				renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY2), lineLength, &Theme::fg1);
-				renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
 			}
 
 			// Spots
-			const auto renderSpot = [renderer, &text, this, x2, y2](const Spot& spot, const Color* textColor) {
+			const auto renderSpot = [renderer, &text, x2, y2](const Spot& spot, const Color* textColor) {
 				constexpr static uint8_t crossThickness = 2;
 				constexpr static uint8_t crossLength = crossThickness * 4;
 
@@ -551,25 +745,21 @@ namespace pizda {
 				// Label
 				constexpr static uint8_t labelMargin = 4;
 				constexpr static uint8_t labelTextMarginVertical = 2;
-				constexpr static uint8_t labelTextMarginHorizontal = 5;
-				constexpr static uint8_t labelCornerRadius = 0;
-
-				const auto frameTemperatureC =
-					static_cast<float>(frame[spot.frameIndex])
-					/ 10.f;
+				constexpr static uint8_t labelTextMarginHorizontal = 4;
+				constexpr static uint8_t labelCornerRadius = 2;
 
 				std::snprintf(
 					text.data(),
 					text.size(),
 					"%.1f",
-					celsiusToSelectedUnit(frameTemperatureC)
+					celsiusToSelectedUnit(static_cast<float>(spot.temp) / 10.f)
 				);
 
-				const auto labelTextSize = _font->getSize(_fontScale, text.data());
+				const auto labelTextSize = _labelFont->getSize(_labelFontScale, text.data());
 
 				Rectangle labelBounds {};
 				labelBounds.setWidth(static_cast<uint16_t>(labelTextSize.getWidth() + labelTextMarginHorizontal * 2));
-				labelBounds.setHeight(_font->getLineHeight(_fontScale) + labelTextMarginVertical * 2);
+				labelBounds.setHeight(_labelFont->getLineHeight(_labelFontScale) + labelTextMarginVertical * 2);
 
 				labelBounds.setX(std::clamp<int32_t>(
 					spot.screenPosition.getX() - labelBounds.getWidth() / 2,
@@ -589,19 +779,19 @@ namespace pizda {
 					&Theme::bg1
 				);
 
-				renderer->strokeRectangle(
-					labelBounds,
-					labelCornerRadius,
-					textColor
-				);
+				// renderer->strokeRectangle(
+				// 	labelBounds,
+				// 	labelCornerRadius,
+				// 	textColor
+				// );
 
 				renderer->putText(
 					Point(
 						labelBounds.getXCenter() - labelTextSize.getWidth() / 2 + 1,
 						labelBounds.getYCenter() - labelTextSize.getHeight() / 2 + 1
 					),
-					_font,
-					_fontScale,
+					_labelFont,
+					_labelFontScale,
 					textColor,
 					text.data()
 				);
@@ -652,7 +842,7 @@ namespace pizda {
 		// Shadow
 		renderer->putText(
 			position + Point(_textShadowOffset, _textShadowOffset),
-			_font,
+			_labelFont,
 			fontScale,
 			shadowColor,
 			text
@@ -661,7 +851,7 @@ namespace pizda {
 		// Text
 		renderer->putText(
 			position,
-			_font,
+			_labelFont,
 			fontScale,
 			textColor,
 			text
@@ -669,7 +859,7 @@ namespace pizda {
 	}
 
 	void ThermalView::renderShadowedText(Renderer* renderer, const Point& position, const std::string_view text) {
-		renderShadowedText(renderer, position, _fontScale, &Theme::fg1, &Theme::bg1, text);
+		renderShadowedText(renderer, position, _labelFontScale, &Theme::fg1, &Theme::bg1, text);
 	}
 
 	MLXThermalView::MLXThermalView() {
@@ -715,6 +905,9 @@ namespace pizda {
 
 		ThermalView::onRender(renderer, bounds);
 
+		const auto x2 = bounds.getX2();
+		const auto y2 = bounds.getY2();
+
 		// Shutter
 		if (_shutterTimeUs > 0) {
 			auto deltaTimeUs = esp_timer_get_time() - _shutterTimeUs;
@@ -746,7 +939,7 @@ namespace pizda {
 			renderer->fillRectangle(
 				Rectangle(
 					0,
-					bounds.getY2() - shutterSize,
+					y2 - shutterSize,
 					bounds.getWidth(),
 					shutterSize
 				),
@@ -757,6 +950,7 @@ namespace pizda {
 
 	GalleryThermalView::GalleryThermalView() {
 		enableSpotsInterpolation = false;
+		enableOscillogram = false;
 	}
 
 	void GalleryThermalView::onEvent(Event* event) {

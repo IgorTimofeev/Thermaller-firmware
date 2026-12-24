@@ -169,7 +169,10 @@ namespace pizda {
 		size_t rawFrameIndex = 0;
 		size_t frameIndex;
 		float rawTemp;
-		int16_t frameTemp;
+		int32_t frameTemp;
+
+		const auto EMAFilterPercentOld = static_cast<int32_t>(100 - th.settings.frameEMAFilterPercent);
+		const auto EMAFilterPercentNew = static_cast<int32_t>(th.settings.frameEMAFilterPercent);
 
 		// Processing raw frame
 		for (size_t rawFrameY = 0; rawFrameY < frameWidth; rawFrameY++) {
@@ -185,10 +188,14 @@ namespace pizda {
 					frame[frameIndex] = _shittyTemp;
 				}
 				else {
-					// Converting source float temperature into integer value with factor of 10
-					// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
-					frameTemp = static_cast<int16_t>(rawTemp * 10.f);
-					frame[frameIndex] = frameTemp;
+					// Applying EMA filter to smooth out output
+					frameTemp =
+						static_cast<int32_t>(frame[frameIndex]) * EMAFilterPercentOld / 100
+						// Also converting source float temperature into integer value with factor of 10
+						// So 36.6 deg Celsius will become 366 deca... Celsius? Whatever
+						+ static_cast<int32_t>(rawTemp * 10.f) * EMAFilterPercentNew / 100;
+
+					frame[frameIndex] = static_cast<int16_t>(frameTemp);
 
 					avgFrameTempSum += frameTemp;
 					avgFrameTempCount++;

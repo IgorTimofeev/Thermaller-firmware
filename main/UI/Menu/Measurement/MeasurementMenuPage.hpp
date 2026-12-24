@@ -16,8 +16,6 @@ namespace pizda {
 			void onJoystickEvent(JoystickEvent* event) override;
 	};
 
-
-
 	class MeasurementMenuPage : public MenuPage {
 		public:
 			MeasurementMenuPage();
@@ -26,6 +24,7 @@ namespace pizda {
 			MenuRouteMenuItem reflectedTemperatureItem { &Images::menuIconReflectedTemperature, "Reflected temp", MenuRoute::reflectedTemperature };
 			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
 			MenuRouteMenuItem spotsItem { &Images::menuIconSpots, "Spots", MenuRoute::spots };
+			MenuRouteMenuItem oscillogramItem { &Images::menuIconOscillogram, "Oscillogram", MenuRoute::oscillogram };
 			BackMenuItem backItem {};
 
 		private:
