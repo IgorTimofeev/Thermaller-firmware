@@ -57,12 +57,14 @@ namespace pizda {
 			void onEvent(Event* event) override;
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
-			static float celsiusToFahrenheit(const float celsius) noexcept;
-			static float celsiusToKelvin(const float celsius) noexcept;
-			static float celsiusToSelectedUnit(const float celsius);
+			static int16_t celsiusToFahrenheit(const int16_t celsius) noexcept;
+			static int16_t celsiusToKelvin(const int16_t celsius) noexcept;
+			static int16_t celsiusToSelectedUnit(const int16_t celsius);
+			static void formatTemp(std::span<char> text, int16_t celsius);
 
-			static void renderShadowedText(Renderer* renderer, const Point& position, const uint8_t fontScale, const Color* textColor, const Color* shadowColor, const std::string_view text);
-			static void renderShadowedText(Renderer* renderer, const Point& position, const std::string_view text);
+			static int32_t frameCoordToScreen(uint8_t framePos);
+			static int32_t frameCoordToScreenCentered(const uint8_t framePos);
+			static Point framePositionToScreenCentered(const uint8_t frameX, const uint8_t frameY);
 
 			class Spot {
 				public:
@@ -70,18 +72,11 @@ namespace pizda {
 					int16_t temp = 0;
 					Vector2F screenPosition {};
 
-					static Point framePositionToScreen(const uint8_t frameX, const uint8_t frameY) {
-						return {
-							frameX * _framePixelSize + _framePixelSize / 2,
-							frameY * _framePixelSize + _framePixelSize / 2
-						};
-					}
-
 					void updateScreenPositionDirectly() {
 						uint8_t frameX, frameY;
 						MLX90640::indexToPosition(frameIndex, frameX, frameY);
 
-						screenPosition = framePositionToScreen(frameX, frameY);
+						screenPosition = framePositionToScreenCentered(frameX, frameY);
 					}
 
 					void interpolateScreenPosition(const float factor) {
@@ -89,7 +84,7 @@ namespace pizda {
 							uint8_t frameX, frameY;
 							MLX90640::indexToPosition(frameIndex, frameX, frameY);
 
-							const auto targetPosition = framePositionToScreen(frameX, frameY);
+							const auto targetPosition = framePositionToScreenCentered(frameX, frameY);
 
 							screenPosition.setX(EMAFilter::apply(screenPosition.getX(), targetPosition.getX(), factor));
 							screenPosition.setY(EMAFilter::apply(screenPosition.getY(), targetPosition.getY(), factor));

@@ -143,13 +143,13 @@ namespace pizda {
 		_maxSpot.frameIndex = 0;
 		_maxSpot.temp = std::numeric_limits<int16_t>::min();
 
+		const uint8_t measurementBoundsFrameX = MLX90640::frameWidth / 2 - th.settings.measurementBounds.horizontal / 2;
+		const uint8_t measurementBoundsFrameY = MLX90640::frameHeight / 2 - th.settings.measurementBounds.vertical / 2;
+		const uint8_t measurementBoundsFrameX2 = measurementBoundsFrameX + th.settings.measurementBounds.horizontal - 1;
+		const uint8_t measurementBoundsFrameY2 = measurementBoundsFrameY + th.settings.measurementBounds.vertical - 1;
+
 		// Processing frame - computing histogram range, determining spot temperatures
 		{
-			const uint8_t measurementBoundsX = MLX90640::frameWidth / 2 - th.settings.measurementBounds.horizontal / 2;
-			const uint8_t measurementBoundsY = MLX90640::frameHeight / 2 - th.settings.measurementBounds.vertical / 2;
-			const uint8_t measurementBoundsX2 = measurementBoundsX + th.settings.measurementBounds.horizontal - 1;
-			const uint8_t measurementBoundsY2 = measurementBoundsY + th.settings.measurementBounds.vertical - 1;
-
 			size_t frameIndex = 0;
 			int16_t frameTemp;
 
@@ -166,10 +166,10 @@ namespace pizda {
 
 					// Spots min / max
 					if (
-						frameX >= measurementBoundsX
-						&& frameY >= measurementBoundsY
-						&& frameX <= measurementBoundsX2
-						&& frameY <= measurementBoundsY2
+						frameX >= measurementBoundsFrameX
+						&& frameY >= measurementBoundsFrameY
+						&& frameX <= measurementBoundsFrameX2
+						&& frameY <= measurementBoundsFrameY2
 					) {
 						if (frameTemp < _minSpot.temp) {
 							_minSpot.frameIndex = frameIndex;
@@ -365,7 +365,7 @@ namespace pizda {
 			const int32_t batteryY = histogramY;
 			const int32_t batteryYCenter = batteryY + batteryHeight / 2;
 
-			// Rendering histogram
+			// Histogram
 			if (th.settings.histogram.visible) {
 				const int32_t histogramX = bounds.getX() + histogramMargin;
 				const uint16_t histogramWidth = bounds.getWidth() - histogramMargin - histogramGap - batteryWidth - histogramMargin;
@@ -400,10 +400,29 @@ namespace pizda {
 				// Texts
 
 				// Left
-				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(minHistogramTemp) / 10.f));
+				formatTemp(text, minHistogramTemp);
+
+				const auto renderShadowedText = [renderer](const Point& position, const std::string_view text) {
+					// Shadow
+					renderer->putText(
+						position + Point(_textShadowOffset, _textShadowOffset),
+						_labelFont,
+						_labelFontScale,
+						&Theme::bg1,
+						text
+					);
+
+					// Text
+					renderer->putText(
+						position,
+						_labelFont,
+						_labelFontScale,
+						&Theme::fg1,
+						text
+					);
+				};
 
 				renderShadowedText(
-					renderer,
 					{
 						histogramX,
 						histogramTextY
@@ -412,10 +431,9 @@ namespace pizda {
 				);
 
 				// Right
-				std::snprintf(text.data(), text.size(), "%.1f", celsiusToSelectedUnit(static_cast<float>(maxHistogramTemp) / 10.f));
+				formatTemp(text, maxHistogramTemp);
 
 				renderShadowedText(
-					renderer,
 					{
 						histogramX + histogramWidth - _labelFont->getWidth(_labelFontScale, text.data()),
 						histogramTextY
@@ -560,6 +578,8 @@ namespace pizda {
 
 			// Chart
 			{
+				renderer->strokeHorizontalLine(Point(bounds.getX(), oscillogramY), bounds.getWidth(), &Theme::bg1);
+
 				int32_t oscillogramOldY = 0;
 				int32_t oscillogramPointX = bounds.getX2();
 				int32_t oscillogramPointY = oscillogramY2;
@@ -597,7 +617,7 @@ namespace pizda {
 						renderer->strokeVerticalLine(
 							Point(oscillogramPointX, oscillogramLineMinY),
 							oscillogramLineMaxY - oscillogramLineMinY + 1,
-							&Theme::bg1
+							&Theme::fg1
 						);
 					}
 
@@ -632,17 +652,12 @@ namespace pizda {
 				};
 
 				// Min
-				std::snprintf(
-					text.data(),
-					text.size(),
-					"%.1f",
-					celsiusToSelectedUnit(static_cast<float>(oscillogramMinTemp) / 10.f)
-				);
+				formatTemp(text, oscillogramMinTemp);
 
 				renderOscillogramLabel(
 					Rectangle(
 						bounds.getX(),
-						y2 - oscillogramChartLabelFont->getLineHeight() - oscillogramChartLabelVerticalTextMargin * 2 + 1,
+						y2 - oscillogramChartLabelFont->getLineHeight(oscillogramChartLabelFontScale) - oscillogramChartLabelVerticalTextMargin * 2 + 1,
 						oscillogramChartLabelFont->getWidth(oscillogramChartLabelFontScale, text.data()) + oscillogramChartLabelHorizontalTextMargin * 2,
 						oscillogramChartLabelFont->getLineHeight(oscillogramChartLabelFontScale) + oscillogramChartLabelVerticalTextMargin * 2
 					),
@@ -650,12 +665,7 @@ namespace pizda {
 				);
 
 				// Max
-				std::snprintf(
-					text.data(),
-					text.size(),
-					"%.1f",
-					celsiusToSelectedUnit(static_cast<float>(oscillogramMaxTemp) / 10.f)
-				);
+				formatTemp(text, oscillogramMaxTemp);
 
 				renderOscillogramLabel(
 					Rectangle(
@@ -673,21 +683,28 @@ namespace pizda {
 		{
 			// Bounds
 			if (th.settings.spots.min || th.settings.spots.max) {
-				const uint16_t measurementBoundsWidth = th.settings.measurementBounds.vertical * _framePixelSize;
-				const uint16_t measurementBoundsHeight = th.settings.measurementBounds.horizontal * _framePixelSize;
+				const auto measurementBoundsLesserThanScreen =
+					th.settings.measurementBounds.horizontal < MLX90640::frameWidth
+					|| th.settings.measurementBounds.vertical < MLX90640::frameHeight;
 
-				const auto measurementBoundsLesserThanScreen = measurementBoundsWidth < bounds.getWidth() || measurementBoundsHeight < bounds.getHeight();
 				const auto measurementBoundsMenuVisible = th.menu && th.menuRouter.getRoute() == MenuRoute::measurementBounds;
 
 				if (measurementBoundsLesserThanScreen || measurementBoundsMenuVisible) {
-					const int32_t measurementBoundsX = center.getX() - measurementBoundsWidth / 2;
-					const int32_t measurementBoundsY = center.getY() - measurementBoundsHeight / 2;
-					const int32_t measurementBoundsX2 = measurementBoundsX + measurementBoundsWidth - 1;
-					const int32_t measurementBoundsY2 = measurementBoundsY + measurementBoundsHeight - 1;
+					const int32_t measurementBoundsScreenX = frameCoordToScreen(measurementBoundsFrameX);
+					const int32_t measurementBoundsScreenY = frameCoordToScreen(measurementBoundsFrameY);
+					const int32_t measurementBoundsScreenX2 = frameCoordToScreen(measurementBoundsFrameX2 + 1);
+					const int32_t measurementBoundsScreenY2 = frameCoordToScreen(measurementBoundsFrameY2 + 1);
+					const uint16_t measurementBoundsScreenWidth = measurementBoundsScreenX2 - measurementBoundsScreenX + 1;
+					const uint16_t measurementBoundsScreenHeight = measurementBoundsScreenY2 - measurementBoundsScreenY + 1;
 
 					if (measurementBoundsMenuVisible) {
 						renderer->strokeRectangle(
-							Rectangle(measurementBoundsX, measurementBoundsY, measurementBoundsWidth, measurementBoundsHeight),
+							Rectangle(
+								measurementBoundsScreenX,
+								measurementBoundsScreenY,
+								measurementBoundsScreenWidth,
+								measurementBoundsScreenHeight
+							),
 							&Theme::fg6
 						);
 					}
@@ -695,20 +712,20 @@ namespace pizda {
 					constexpr static uint8_t lineLength = 8;
 
 					// Top left
-					renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
-					renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY), lineLength, &Theme::fg1);
+					renderer->strokeHorizontalLine(Point(measurementBoundsScreenX, measurementBoundsScreenY), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsScreenX, measurementBoundsScreenY), lineLength, &Theme::fg1);
 
 					// Top right
-					renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY), lineLength, &Theme::fg1);
-					renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY), lineLength, &Theme::fg1);
+					renderer->strokeHorizontalLine(Point(measurementBoundsScreenX2 - lineLength + 1, measurementBoundsScreenY), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsScreenX2, measurementBoundsScreenY), lineLength, &Theme::fg1);
 
 					// Bottom right
-					renderer->strokeHorizontalLine(Point(measurementBoundsX2 - lineLength + 1, measurementBoundsY2), lineLength, &Theme::fg1);
-					renderer->strokeVerticalLine(Point(measurementBoundsX2, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
+					renderer->strokeHorizontalLine(Point(measurementBoundsScreenX2 - lineLength + 1, measurementBoundsScreenY2), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsScreenX2, measurementBoundsScreenY2 - lineLength + 1), lineLength, &Theme::fg1);
 
 					// Bottom left
-					renderer->strokeHorizontalLine(Point(measurementBoundsX, measurementBoundsY2), lineLength, &Theme::fg1);
-					renderer->strokeVerticalLine(Point(measurementBoundsX, measurementBoundsY2 - lineLength + 1), lineLength, &Theme::fg1);
+					renderer->strokeHorizontalLine(Point(measurementBoundsScreenX, measurementBoundsScreenY2), lineLength, &Theme::fg1);
+					renderer->strokeVerticalLine(Point(measurementBoundsScreenX, measurementBoundsScreenY2 - lineLength + 1), lineLength, &Theme::fg1);
 				}
 			}
 
@@ -746,14 +763,9 @@ namespace pizda {
 				constexpr static uint8_t labelMargin = 4;
 				constexpr static uint8_t labelTextMarginVertical = 2;
 				constexpr static uint8_t labelTextMarginHorizontal = 4;
-				constexpr static uint8_t labelCornerRadius = 2;
+				constexpr static uint8_t labelCornerRadius = 3;
 
-				std::snprintf(
-					text.data(),
-					text.size(),
-					"%.1f",
-					celsiusToSelectedUnit(static_cast<float>(spot.temp) / 10.f)
-				);
+				formatTemp(text, spot.temp);
 
 				const auto labelTextSize = _labelFont->getSize(_labelFontScale, text.data());
 
@@ -819,15 +831,15 @@ namespace pizda {
 		// );
 	}
 
-	float ThermalView::celsiusToFahrenheit(const float celsius) noexcept {
-		return (celsius * static_cast<float>(9) / static_cast<float>(5)) + static_cast<float>(32);
+	int16_t ThermalView::celsiusToFahrenheit(const int16_t celsius) noexcept {
+		return static_cast<int16_t>(static_cast<int32_t>(celsius) * 9 / 5 + 320);
 	}
 
-	float ThermalView::celsiusToKelvin(const float celsius) noexcept {
-		return celsius + static_cast<float>(273.15);
+	int16_t ThermalView::celsiusToKelvin(const int16_t celsius) noexcept {
+		return static_cast<int16_t>(static_cast<int32_t>(celsius) + 2731);
 	}
 
-	float ThermalView::celsiusToSelectedUnit(const float celsius) {
+	int16_t ThermalView::celsiusToSelectedUnit(const int16_t celsius) {
 		switch (Thermaller::getInstance().settings.temperatureUnit) {
 			case SettingsTemperatureUnit::celsius:
 				return celsius;
@@ -838,28 +850,31 @@ namespace pizda {
 		}
 	}
 
-	void ThermalView::renderShadowedText(Renderer* renderer, const Point& position, const uint8_t fontScale, const Color* textColor, const Color* shadowColor, const std::string_view text) {
-		// Shadow
-		renderer->putText(
-			position + Point(_textShadowOffset, _textShadowOffset),
-			_labelFont,
-			fontScale,
-			shadowColor,
-			text
-		);
+	void ThermalView::formatTemp(std::span<char> text, int16_t celsius) {
+		celsius = celsiusToSelectedUnit(celsius);
 
-		// Text
-		renderer->putText(
-			position,
-			_labelFont,
-			fontScale,
-			textColor,
-			text
+		std::snprintf(
+			text.data(),
+			text.size(),
+			"%d.%d",
+			celsius / 10,
+			celsius % 10
 		);
 	}
 
-	void ThermalView::renderShadowedText(Renderer* renderer, const Point& position, const std::string_view text) {
-		renderShadowedText(renderer, position, _labelFontScale, &Theme::fg1, &Theme::bg1, text);
+	int32_t ThermalView::frameCoordToScreen(const uint8_t framePos) {
+		return framePos * _framePixelSize;
+	}
+
+	int32_t ThermalView::frameCoordToScreenCentered(const uint8_t framePos) {
+		return frameCoordToScreen(framePos) + _framePixelSize / 2;
+	}
+
+	Point ThermalView::framePositionToScreenCentered(const uint8_t frameX, const uint8_t frameY) {
+		return {
+			frameCoordToScreenCentered(frameX),
+			frameCoordToScreenCentered(frameY)
+		};
 	}
 
 	MLXThermalView::MLXThermalView() {
@@ -905,7 +920,6 @@ namespace pizda {
 
 		ThermalView::onRender(renderer, bounds);
 
-		const auto x2 = bounds.getX2();
 		const auto y2 = bounds.getY2();
 
 		// Shutter

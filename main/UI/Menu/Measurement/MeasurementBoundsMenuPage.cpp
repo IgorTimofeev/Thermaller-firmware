@@ -11,7 +11,7 @@ namespace pizda {
 		setMax(MLX90640::frameWidth);
 		setSmallStep(1);
 		setBigStep(1);
-		setValue(Thermaller::getInstance().settings.measurementBounds.vertical);
+		setValue(Thermaller::getInstance().settings.measurementBounds.horizontal);
 	}
 
 	void MeasurementBoundsHorizontalMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -21,7 +21,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.measurementBounds.vertical = getValue();
+		th.settings.measurementBounds.horizontal = getValue();
 		th.settings.writeLater();
 	}
 
@@ -32,7 +32,7 @@ namespace pizda {
 		setMax(MLX90640::frameHeight);
 		setSmallStep(1);
 		setBigStep(1);
-		setValue(Thermaller::getInstance().settings.measurementBounds.horizontal);
+		setValue(Thermaller::getInstance().settings.measurementBounds.vertical);
 	}
 
 	void MeasurementBoundsVerticalMenuItem::onJoystickEvent(JoystickEvent* event) {
@@ -42,7 +42,7 @@ namespace pizda {
 			return;
 
 		auto& th = Thermaller::getInstance();
-		th.settings.measurementBounds.horizontal = getValue();
+		th.settings.measurementBounds.vertical = getValue();
 		th.settings.writeLater();
 	}
 
