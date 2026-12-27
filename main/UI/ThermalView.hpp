@@ -109,8 +109,13 @@ namespace pizda {
 
 			int64_t _spotsInterpolationTimeUs = 0;
 
-			std::array<int16_t, Config::display::resolution.getWidth() + 1> _oscillogramHistory {};
-			size_t _oscillogramIndex = 0;
+			// Ring buffer for history
+			constexpr static size_t _oscillogramHistoryCapacity = Config::display::resolution.getWidth();
+			// constexpr static size_t _oscillogramHistoryCapacity = 64;
+			int16_t _oscillogramHistory[_oscillogramHistoryCapacity] {};
+			size_t _oscillogramHistoryIndex = 0;
+			size_t _oscillogramHistorySize = 0;
+
 			int64_t _oscillogramTimeUs = 0;
 	};
 

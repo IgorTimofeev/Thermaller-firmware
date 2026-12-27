@@ -484,14 +484,15 @@ namespace pizda {
 			}
 
 			if (esp_timer_get_time() >= _oscillogramTimeUs) {
-				// TODO: replace this shit with ring buffer
-				if (_oscillogramIndex > 0)
-					std::move(_oscillogramHistory.begin(), _oscillogramHistory.begin() + _oscillogramIndex, _oscillogramHistory.begin() + 1);
+				_oscillogramHistory[_oscillogramHistoryIndex] = oscillogramTemp;
 
-				_oscillogramHistory[0] = oscillogramTemp;
+				_oscillogramHistoryIndex++;
 
-				if (_oscillogramIndex < _oscillogramHistory.size() - 1)
-					_oscillogramIndex++;
+				if (_oscillogramHistoryIndex >= _oscillogramHistoryCapacity)
+					_oscillogramHistoryIndex = 0;
+
+				if (_oscillogramHistorySize < _oscillogramHistoryCapacity)
+					_oscillogramHistorySize++;
 
 				// Delaying
 				_oscillogramTimeUs = esp_timer_get_time() + oscillogramIntervalUs;
@@ -501,7 +502,7 @@ namespace pizda {
 			int16_t oscillogramMinTemp = std::numeric_limits<int16_t>::max();
 			int16_t oscillogramMaxTemp = std::numeric_limits<int16_t>::min();
 
-			for (size_t i = 0; i < _oscillogramIndex; i++) {
+			for (size_t i = 0; i < _oscillogramHistorySize; i++) {
 				oscillogramTemp = _oscillogramHistory[i];
 
 				if (oscillogramTemp < oscillogramMinTemp)
@@ -531,8 +532,17 @@ namespace pizda {
 						: oscillogramY2 - (temp - oscillogramMinTemp) * static_cast<int32_t>(oscillogramHeight - 1) / oscillogramMaxMinDelta;
 				};
 
-				for (size_t i = 0; i < _oscillogramIndex; i++) {
-					oscillogramTemp = _oscillogramHistory[i];
+				// --
+				// *
+				int32_t oscillogramIndex;
+
+				for (size_t i = 0; i < _oscillogramHistorySize; i++) {
+					oscillogramIndex = static_cast<int32_t>(_oscillogramHistoryIndex) - 1 - i;
+
+					if (oscillogramIndex < 0)
+						oscillogramIndex = _oscillogramHistoryCapacity + oscillogramIndex;
+
+					oscillogramTemp = _oscillogramHistory[oscillogramIndex];
 
 					oscillogramPointY = oscillogramTempToY(oscillogramTemp);
 
