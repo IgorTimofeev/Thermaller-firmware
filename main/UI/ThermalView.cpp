@@ -819,7 +819,7 @@ namespace pizda {
 			text.size(),
 			"%d.%d",
 			celsius / 10,
-			celsius % 10
+			std::abs(celsius) % 10
 		);
 	}
 
@@ -902,7 +902,7 @@ namespace pizda {
 		const auto& center = bounds.getCenter();
 		const auto y2 = bounds.getY2();
 
-		// Trigger
+		// Triggers
 		if (th.settings.triggers.enabled) {
 			const int16_t triggerMinDelta = minFrameTemp - th.settings.triggers.min * 10;
 			const int16_t triggerMaxDelta = maxFrameTemp - th.settings.triggers.max * 10;
