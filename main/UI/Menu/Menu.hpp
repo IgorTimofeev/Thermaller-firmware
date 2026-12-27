@@ -13,6 +13,9 @@ namespace pizda {
 
 			void fromRoute();
 
+		protected:
+			void onEventBeforeChildren(Event* event) override;
+
 		private:
 			RectangularShape _backgroundRectangle {};
 

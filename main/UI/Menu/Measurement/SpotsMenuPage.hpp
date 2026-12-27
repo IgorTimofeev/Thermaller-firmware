@@ -37,7 +37,7 @@ namespace pizda {
 			SpotMinMenuItem minItem {};
 			SpotMaxMenuItem maxItem {};
 			SpotManualMenuItem manualItem {};
-			MenuRouteMenuItem boundsItem { &Images::menuIconMeasurementRange, "Bounds", MenuRoute::measurementBounds };
+			MenuRouteMenuItem boundsItem { &Images::menuIconSpotBounds, "Bounds", MenuRoute::spotBounds };
 			BackMenuItem backItem {};
 
 		private:

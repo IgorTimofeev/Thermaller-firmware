@@ -35,6 +35,10 @@ namespace pizda {
 			constexpr static RGB565Color spotMax = RGB888Color(0xffd000).toRGB565();
 			constexpr static RGB565Color spotManual = RGB888Color(0xffffff).toRGB565();
 
+			// Trigger
+			constexpr static RGB565Color triggerMin = RGB888Color(0x299bff).toRGB565();
+			constexpr static RGB565Color triggerMax = RGB888Color(0xff2942).toRGB565();
+
 			// Battery
 			constexpr static RGB565Color batteryGood1 = RGB888Color(0x42fc48).toRGB565();
 			constexpr static RGB565Color batteryGood2 = RGB888Color(0x218024).toRGB565();

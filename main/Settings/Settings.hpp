@@ -96,6 +96,13 @@ namespace pizda {
 			uint8_t width = 0;
 			uint8_t height = 0;
 	};
+
+	class SettingsTriggers {
+		public:
+			bool enabled = true;
+			int16_t min = 0;
+			int16_t max = 0;
+	};
 	
 	class Settings : public NVSSettings {
 		public:
@@ -112,12 +119,14 @@ namespace pizda {
 			SettingsSensorOscillogram oscillogram {};
 
 			bool interpolation = false;
+			bool FPSIndicator = false;
 
 			SettingsUISpots spots {};
 			ThermalPalette palette = ThermalPalette::hunting;
 			int16_t isotherm = 0;
 			SettingsUIMeasurementBounds measurementBounds {};
 			SettingsTemperatureUnit temperatureUnit = SettingsTemperatureUnit::celsius;
+			SettingsTriggers triggers {};
 
 		protected:
 			const char* getNamespace() override {
@@ -144,7 +153,12 @@ namespace pizda {
 				oscillogram.source = stream.readEnum<SettingsOscillogramSource>(_oscillogramSource, SettingsOscillogramSource::manual);
 				oscillogram.sampleRate = stream.readEnum<SettingsOscillogramSampleRate>(_oscillogramSampleRate, SettingsOscillogramSampleRate::hz1);
 
+				triggers.enabled = stream.readBool(_triggersEnabled, false);
+				triggers.min = stream.readInt16(_triggersMin, -10);
+				triggers.max = stream.readInt16(_triggersMax, 40);
+
 				interpolation = stream.readBool(_interpolation, false);
+				FPSIndicator = stream.readBool(_FPSIndicator, false);
 
 				// UI
 				spots.min = stream.readBool(_spotsMin, true);
@@ -179,7 +193,12 @@ namespace pizda {
 				stream.writeEnum<SettingsOscillogramSource>(_oscillogramSource, oscillogram.source);
 				stream.writeEnum<SettingsOscillogramSampleRate>(_oscillogramSampleRate, oscillogram.sampleRate);
 
+				stream.writeBool(_triggersEnabled, triggers.enabled);
+				stream.writeInt16(_triggersMin, triggers.min);
+				stream.writeInt16(_triggersMax, triggers.max);
+
 				stream.writeBool(_interpolation, interpolation);
+				stream.writeBool(_FPSIndicator, FPSIndicator);
 
 				// UI
 				stream.writeBool(_spotsMin, spots.min);
@@ -214,6 +233,11 @@ namespace pizda {
 			constexpr static auto _oscillogramSampleRate = "osr";
 
 			constexpr static auto _interpolation = "int";
+			constexpr static auto _FPSIndicator = "fps";
+
+			constexpr static auto _triggersEnabled = "tre";
+			constexpr static auto _triggersMin = "tri";
+			constexpr static auto _triggersMax = "trx";
 
 			constexpr static auto _spotsMin = "spi";
 			constexpr static auto _spotsMax = "spx";

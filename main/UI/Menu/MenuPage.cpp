@@ -88,10 +88,6 @@ namespace pizda {
 		const auto selectedItem = dynamic_cast<MenuItem*>(getItemAt(getSelectedIndex()));
 		selectedItem->onJoystickEvent(joystickEvent);
 
-		// if (joystickEvent->type == JoystickEventType::up || joystickEvent->type == JoystickEventType::down) {
-		// 	_scrollView.scrollTo(selectedItem);
-		// }
-
 		joystickEvent->setHandled(true);
 	}
 

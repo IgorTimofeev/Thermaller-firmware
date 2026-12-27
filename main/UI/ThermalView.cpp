@@ -72,6 +72,8 @@ namespace pizda {
 	}
 
 	void ThermalView::onTick() {
+		Control::onTick();
+
 		invalidate();
 	}
 
@@ -646,7 +648,7 @@ namespace pizda {
 					th.settings.measurementBounds.width < MLX90640::frameWidth
 					|| th.settings.measurementBounds.height < MLX90640::frameHeight;
 
-				const auto measurementBoundsMenuVisible = th.menu && th.menuRouter.getRoute() == MenuRoute::measurementBounds;
+				const auto measurementBoundsMenuVisible = th.menu && th.menuRouter.getRoute() == MenuRoute::spotBounds;
 
 				if (measurementBoundsLesserThanScreen || measurementBoundsMenuVisible) {
 					const int32_t measurementBoundsScreenX = frameCoordToScreen(measurementBoundsFrameX);
@@ -854,6 +856,10 @@ namespace pizda {
 		frame = _frameCopy;
 	}
 
+	void MLXThermalView::onTick() {
+		ThermalView::onTick();
+	}
+
 	void MLXThermalView::onEvent(Event* event) {
 		ThermalView::onEvent(event);
 
@@ -893,7 +899,66 @@ namespace pizda {
 
 		ThermalView::onRender(renderer, bounds);
 
+		const auto& center = bounds.getCenter();
 		const auto y2 = bounds.getY2();
+
+		// Trigger
+		if (th.settings.triggers.enabled) {
+			const int16_t triggerMinDelta = minFrameTemp - th.settings.triggers.min * 10;
+			const int16_t triggerMaxDelta = maxFrameTemp - th.settings.triggers.max * 10;
+
+			const auto triggerOvercooling = triggerMinDelta <= 0;
+			const auto triggerOverheat = triggerMaxDelta >= 0;
+
+			if (triggerOverheat || triggerOvercooling) {
+				std::array<char, 24> labelText;
+
+				std::snprintf(
+					labelText.data(),
+					labelText.size(),
+					triggerOverheat ? "Overheat by %" PRIi16 ".%" PRIi16 : "Overcooling by %" PRIi16 ".%" PRIi16,
+					triggerOverheat ? triggerMaxDelta / 10 : -triggerMinDelta / 10,
+					triggerOverheat ? triggerMaxDelta % 10 : -triggerMinDelta % 10
+				);
+
+				constexpr static uint8_t labelTextMarginHorizontal = 6;
+				constexpr static uint8_t labelTextMarginVertical = 2;
+
+				const auto labelTextWidth = Theme::fontNormal.getWidth(labelText.data());
+
+				const auto labelPosition = Rectangle(
+					center.getX() - labelTextWidth / 2 - labelTextMarginHorizontal,
+					40,
+					labelTextWidth + labelTextMarginHorizontal * 2,
+					Theme::fontNormal.getLineHeight() + labelTextMarginVertical * 2
+				);
+
+				renderer->fillRectangle(
+					labelPosition,
+					4,
+					&Theme::bg1
+				);
+
+				renderer->putText(
+					Point(
+						labelPosition.getX() + labelTextMarginHorizontal,
+						labelPosition.getY() + labelTextMarginVertical
+					),
+					&Theme::fontNormal,
+					triggerOverheat ? &Theme::triggerMax : &Theme::triggerMin,
+					labelText.data()
+				);
+
+				if (esp_timer_get_time() > _triggerTimeUs) {
+					Thermaller::getInstance().audioPlayer.play(&Sounds::trigger);
+
+					_triggerTimeUs = esp_timer_get_time() + _triggerIntervalUs;
+				}
+			}
+			else {
+				_triggerTimeUs = 0;
+			}
+		}
 
 		// Shutter
 		if (_shutterTimeUs > 0) {

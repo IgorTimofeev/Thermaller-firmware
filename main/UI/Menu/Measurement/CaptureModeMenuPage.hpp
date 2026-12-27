@@ -16,7 +16,6 @@ namespace pizda {
 
 			RouteMenuItem galleryItem { &Images::menuIconGalleryMode, "Gallery", Route::gallery };
 			MenuRouteMenuItem measurementSettingsItem { &Images::menuIconMeasurement, "Measurement", MenuRoute::measurement };
-			MenuRouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
 			MenuRouteMenuItem settingsItem { &Images::menuIconSettings, "Settings", MenuRoute::settings };
 			CloseMenuItem closeItem {};
 

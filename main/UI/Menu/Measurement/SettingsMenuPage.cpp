@@ -6,7 +6,6 @@
 namespace pizda {
 	SettingsMenuPage::SettingsMenuPage() : MenuPage("Settings") {
 		addItems({
-			&frameProcessingItem,
 			&sensorItem,
 			&interfaceItem,
 			&backItem

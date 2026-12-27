@@ -9,22 +9,13 @@
 #include "UI/Menu/MenuRoute.hpp"
 
 namespace pizda {
-	class EmissivityMenuItem : public IntMenuItem {
-		public:
-			EmissivityMenuItem();
-
-			void onJoystickEvent(JoystickEvent* event) override;
-	};
-
 	class MeasurementMenuPage : public MenuPage {
 		public:
 			MeasurementMenuPage();
 
-			EmissivityMenuItem emissivityItem {};
-			MenuRouteMenuItem reflectedTemperatureItem { &Images::menuIconReflectedTemperature, "Reflected temp", MenuRoute::reflectedTemperature };
-			MenuRouteMenuItem histogramItem { &Images::menuIconHistogram, "Histogram", MenuRoute::histogram };
-			MenuRouteMenuItem spotsItem { &Images::menuIconSpots, "Spots", MenuRoute::spots };
-			MenuRouteMenuItem oscillogramItem { &Images::menuIconOscillogram, "Oscillogram", MenuRoute::oscillogram };
+			MenuRouteMenuItem environmentItem { &Images::menuIconEnvironment, "Environment", MenuRoute::measurementEnvironment };
+			MenuRouteMenuItem toolsItem { &Images::menuIconMeasurementTools, "Tools", MenuRoute::measurementTools };
+			MenuRouteMenuItem paletteItem { &Images::menuIconPalette, "Palette", MenuRoute::palette };
 			BackMenuItem backItem {};
 
 		private:

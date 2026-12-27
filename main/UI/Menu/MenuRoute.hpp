@@ -8,17 +8,19 @@ namespace pizda {
 		capture,
 
 		settings,
-		settingsInterface,
+		settingsPersonalization,
 		settingsSensor,
-		settingsFrameProcessing,
 
-		histogram,
 		reflectedTemperature,
 		palette,
-		spots,
-		measurementBounds,
 		measurement,
+		measurementEnvironment,
+		measurementTools,
+		spotBounds,
+		histogram,
 		oscillogram,
+		spots,
+		triggers,
 
 		gallery
 	};

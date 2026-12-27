@@ -13,9 +13,8 @@ namespace pizda {
 		public:
 			SettingsMenuPage();
 
-			MenuRouteMenuItem frameProcessingItem { &Images::menuIconFrameProcessingSettings, "Post-processing", MenuRoute::settingsFrameProcessing };
 			MenuRouteMenuItem sensorItem { &Images::menuIconSensorSettings, "Sensor", MenuRoute::settingsSensor };
-			MenuRouteMenuItem interfaceItem { &Images::menuIconInterfaceSettings, "Interface", MenuRoute::settingsInterface };
+			MenuRouteMenuItem interfaceItem { &Images::menuIconPersonalizationSettings, "Personalization", MenuRoute::settingsPersonalization };
 			BackMenuItem backItem {};
 
 		private:

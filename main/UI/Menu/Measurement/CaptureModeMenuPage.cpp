@@ -7,7 +7,6 @@ namespace pizda {
 		addItems({
 			&galleryItem,
 			&measurementSettingsItem,
-			&paletteItem,
 			&settingsItem,
 			&closeItem
 		});

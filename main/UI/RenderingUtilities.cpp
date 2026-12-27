@@ -39,12 +39,22 @@ namespace pizda {
 		const auto batteryChargeWidth = Math::divideRounding<int32_t>(static_cast<int32_t>(batteryCharge) * static_cast<int32_t>(batteryMaxChargeWidth), 0xFFFF);
 
 		constexpr static std::array batteryChargeColorPairs {
-			std::pair<const Color*, const Color*> { &Theme::batteryBad1, &Theme::batteryBad2 },
+			std::pair<const Color*, const Color*> { &Theme::batteryGood1, &Theme::batteryGood2 },
 			std::pair<const Color*, const Color*> { &Theme::batteryNeutral1, &Theme::batteryNeutral2 },
-			std::pair<const Color*, const Color*> { &Theme::batteryGood1, &Theme::batteryGood2 }
+			std::pair<const Color*, const Color*> { &Theme::batteryBad1, &Theme::batteryBad2 },
 		};
 
-		const auto& batteryChargeColorPair = batteryChargeColorPairs[Math::divideRounding<int32_t>(static_cast<int32_t>(batteryCharge) * static_cast<int32_t>(batteryChargeColorPairs.size() - 1), 0xFFFF)];
+		int32_t colorPairIndex;
+
+		if (batteryCharge > 0xFFFF * 20 / 100) {
+			colorPairIndex = 0;
+		}
+		else if (batteryCharge > 0xFFFF * 10 / 100) {
+			colorPairIndex = 1;
+		}
+		else {
+			colorPairIndex = 2;
+		}
 
 		renderer->fillRectangle(
 			Rectangle(
@@ -53,7 +63,7 @@ namespace pizda {
 				batteryChargeWidth,
 				batteryHeight - batteryBodyThickness * 2
 			),
-			batteryChargeColorPair.first
+			batteryChargeColorPairs[colorPairIndex].first
 		);
 
 		renderer->fillRectangle(
@@ -63,7 +73,7 @@ namespace pizda {
 				batteryMaxChargeWidth - batteryChargeWidth,
 				batteryHeight - batteryBodyThickness * 2
 			),
-			batteryChargeColorPair.second
+			batteryChargeColorPairs[colorPairIndex].second
 		);
 
 		// Voltage

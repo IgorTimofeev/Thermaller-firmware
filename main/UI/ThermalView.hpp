@@ -124,6 +124,7 @@ namespace pizda {
 			MLXThermalView();
 
 		protected:
+			void onTick() override;
 			void onEvent(Event* event) override;
 			void onRender(Renderer* renderer, const Rectangle& bounds) override;
 
@@ -132,6 +133,9 @@ namespace pizda {
 
 			constexpr static uint32_t _shutterIntervalUs = 160'000;
 			int64_t _shutterTimeUs = 0;
+
+			constexpr static uint32_t _triggerIntervalUs = 500'000;
+			int64_t _triggerTimeUs = 0;
 	};
 
 	class GalleryThermalView : public ThermalView {

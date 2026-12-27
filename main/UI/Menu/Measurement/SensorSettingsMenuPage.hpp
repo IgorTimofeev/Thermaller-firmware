@@ -29,12 +29,28 @@ namespace pizda {
 			const char* variantToString() override;
 	};
 
+	class FrameInterpolationMenuItem : public BoolMenuItem {
+		public:
+			FrameInterpolationMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+	};
+
+	class FrameEMAMenuItem : public IntMenuItem {
+		public:
+			FrameEMAMenuItem();
+
+			void onJoystickEvent(JoystickEvent* event) override;
+	};
+
 	class SensorSettingsMenuPage : public MenuPage {
 		public:
 			SensorSettingsMenuPage();
 
 			SensorSampleRateMenuItem sensorSampleRateItem {};
 			SensorModeMenuItem sensorModeItem {};
+			FrameEMAMenuItem frameEMAItem {};
+			FrameInterpolationMenuItem frameInterpolationItem {};
 			BackMenuItem backItem {};
 
 		private:
