@@ -5,8 +5,8 @@
 namespace pizda {
 	CaptureModeMenuPage::CaptureModeMenuPage() : MenuPage("Capture") {
 		addItems({
-			&galleryItem,
 			&measurementSettingsItem,
+			&galleryItem,
 			&settingsItem,
 			&closeItem
 		});
