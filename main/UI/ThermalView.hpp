@@ -134,7 +134,7 @@ namespace pizda {
 			constexpr static uint32_t _shutterIntervalUs = 160'000;
 			int64_t _shutterTimeUs = 0;
 
-			constexpr static uint32_t _triggerIntervalUs = 500'000;
+			constexpr static uint32_t _triggerCheckStartupDelayUs = 2'000'000;
 			int64_t _triggerTimeUs = 0;
 	};
 

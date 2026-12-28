@@ -61,8 +61,10 @@ namespace pizda {
 
 			}
 
+			constexpr static uint32_t intervalUs = 250'000;
+
 		private:
-			constexpr static Note  p0 = { 5000, 20'000 };
+			constexpr static Note  p0 = { 3000, 20'000 };
 
 			constexpr static std::array<const Playable*, 1> playables {
 				&p0,

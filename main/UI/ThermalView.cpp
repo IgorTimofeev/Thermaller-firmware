@@ -781,15 +781,17 @@ namespace pizda {
 		}
 
 		// Rendering FPS
-		// std::snprintf(text.data(), text.size(), "%d", th.FPS);
-		//
-		// renderer->putText(
-		// 	Point(10, 10),
-		// 	&Theme::fontSmall,
-		// 	5,
-		// 	&Theme::yellow,
-		// 	text.data()
-		// );
+		if (th.settings.FPSIndicator) {
+			std::snprintf(text.data(), text.size(), "%" PRIu8, th.FPS);
+
+			renderer->putText(
+				Point(10, 10),
+				&Theme::fontSmall,
+				5,
+				&Theme::yellow,
+				text.data()
+			);
+		}
 	}
 
 	int16_t ThermalView::celsiusToFahrenheit(const int16_t celsius) noexcept {
@@ -903,7 +905,7 @@ namespace pizda {
 		const auto y2 = bounds.getY2();
 
 		// Triggers
-		if (th.settings.triggers.enabled) {
+		if (th.settings.triggers.enabled && esp_timer_get_time() > _triggerCheckStartupDelayUs) {
 			const int16_t triggerMinDelta = minFrameTemp - th.settings.triggers.min * 10;
 			const int16_t triggerMaxDelta = maxFrameTemp - th.settings.triggers.max * 10;
 
@@ -913,13 +915,24 @@ namespace pizda {
 			if (triggerOverheat || triggerOvercooling) {
 				std::array<char, 24> labelText;
 
-				std::snprintf(
-					labelText.data(),
-					labelText.size(),
-					triggerOverheat ? "Overheat by %" PRIi16 ".%" PRIi16 : "Overcooling by %" PRIi16 ".%" PRIi16,
-					triggerOverheat ? triggerMaxDelta / 10 : -triggerMinDelta / 10,
-					triggerOverheat ? triggerMaxDelta % 10 : -triggerMinDelta % 10
-				);
+				if (triggerOverheat) {
+					std::snprintf(
+						labelText.data(),
+						labelText.size(),
+						"Overheat by %" PRIi16 ".%" PRIi16,
+						triggerMaxDelta / 10,
+						triggerMaxDelta % 10
+					);
+				}
+				else {
+					std::snprintf(
+						labelText.data(),
+						labelText.size(),
+						"Overcooling by %" PRIi16 ".%" PRIi16,
+						-triggerMinDelta / 10,
+						-triggerMinDelta % 10
+					);
+				}
 
 				constexpr static uint8_t labelTextMarginHorizontal = 6;
 				constexpr static uint8_t labelTextMarginVertical = 2;
@@ -952,7 +965,7 @@ namespace pizda {
 				if (esp_timer_get_time() > _triggerTimeUs) {
 					Thermaller::getInstance().audioPlayer.play(&Sounds::trigger);
 
-					_triggerTimeUs = esp_timer_get_time() + _triggerIntervalUs;
+					_triggerTimeUs = esp_timer_get_time() + TriggerSound::intervalUs;
 				}
 			}
 			else {
