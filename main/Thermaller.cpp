@@ -153,7 +153,6 @@ namespace pizda {
 			const auto timeUs = esp_timer_get_time();
 
 			application.tick();
-			application.updateLayout();
 			application.render();
 
 			const auto newTimeUs = esp_timer_get_time();
